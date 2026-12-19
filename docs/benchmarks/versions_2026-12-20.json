@@ -1,0 +1,643 @@
+{
+  "date": "2026-12-20",
+  "versions": {
+    "v0.1.0": "bd338b412de85e5227a07b8fda8d6176bed48188",
+    "v0.2.0": "00d905faf7f779a513db83070d0b70229cdd0728",
+    "v0.2.1": "83bc7561878cf54e368c4384a545301bfb76c892"
+  },
+  "environment": "NVIDIA Graphics Device SM120 73415 MiB, driver 580.82.07, Linux tlinux 5.4, Python 3.12.15, PyTorch 2.11.0+cu130, Triton 3.6.0, CUDA 13.0, CUTLASS 4.5.0",
+  "protocol": "One GPU per process, same physical GPU across versions for each stage and precision. Two warmups then three synchronized wall times in seconds. Independent processes in version order. Other profiles ran on different GPUs. See version_benchmarks.md.",
+  "input": "One H3 seed-42 latent [1,24,72,42,42] and its fixed reference RGB [1,3,243,672,672]. Original 4 by 4 decode grid.",
+  "runs": [
+    {
+      "version": "v0.1.0",
+      "stage": "decode",
+      "profile": "fp16",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false
+      },
+      "ck": null,
+      "warmup_s": [
+        45.88774177804589,
+        11.378528730012476
+      ],
+      "seconds": [
+        11.320390196982771,
+        11.374270566971973,
+        11.425605011871085
+      ],
+      "peak_bytes": [
+        11166123008,
+        11166123008,
+        11166123008
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 11.374270566971973,
+      "output_sha256": "8c464666b023d1a29e6c556fc5fa049e758c3fb2dba7f3ce4658e69635cd45b4"
+    },
+    {
+      "version": "v0.2.0",
+      "stage": "decode",
+      "profile": "fp16",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false
+      },
+      "ck": null,
+      "warmup_s": [
+        17.8765616719611,
+        11.365700060967356
+      ],
+      "seconds": [
+        11.440343601861969,
+        11.475339730968699,
+        11.510736951138824
+      ],
+      "peak_bytes": [
+        11166123008,
+        11166123008,
+        11166123008
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 11.475339730968699,
+      "output_sha256": "8c464666b023d1a29e6c556fc5fa049e758c3fb2dba7f3ce4658e69635cd45b4"
+    },
+    {
+      "version": "v0.2.0",
+      "stage": "decode",
+      "profile": "int8",
+      "settings": {
+        "tile_batch": 4,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false,
+        "int8_decode": true
+      },
+      "ck": "0.2.34",
+      "warmup_s": [
+        32.41825618618168,
+        8.254483975004405
+      ],
+      "seconds": [
+        8.307926383102313,
+        8.354235410923138,
+        8.267823686124757
+      ],
+      "peak_bytes": [
+        9355265024,
+        9355265024,
+        9355265024
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 8.307926383102313,
+      "output_sha256": "8a4ded75942939160334611594160e920c954693dbcca496ac2c100613a028ae"
+    },
+    {
+      "version": "v0.2.1",
+      "stage": "decode",
+      "profile": "fp16",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false
+      },
+      "ck": null,
+      "warmup_s": [
+        16.057538681896403,
+        11.400093060918152
+      ],
+      "seconds": [
+        11.446130577009171,
+        11.489918550942093,
+        11.510750542860478
+      ],
+      "peak_bytes": [
+        8532100096,
+        8532100096,
+        8532100096
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 11.489918550942093,
+      "output_sha256": "8c464666b023d1a29e6c556fc5fa049e758c3fb2dba7f3ce4658e69635cd45b4"
+    },
+    {
+      "version": "v0.2.1",
+      "stage": "decode",
+      "profile": "fusion-int8",
+      "settings": {
+        "tile_batch": 4,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false,
+        "int8_decode": true,
+        "decode_fusions": true
+      },
+      "ck": "0.2.39",
+      "warmup_s": [
+        9.569734274875373,
+        6.531287310877815
+      ],
+      "seconds": [
+        6.572528983000666,
+        6.500540037173778,
+        6.496460485039279
+      ],
+      "peak_bytes": [
+        6106349056,
+        6106349056,
+        6106349056
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 6.500540037173778,
+      "output_sha256": "e1e43c85391b1654a895304e4f808f112b1b6223e7a3793b260e8528be89a251"
+    },
+    {
+      "version": "v0.2.1",
+      "stage": "decode",
+      "profile": "int8",
+      "settings": {
+        "tile_batch": 4,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false,
+        "int8_decode": true
+      },
+      "ck": "0.2.39",
+      "warmup_s": [
+        16.72007730603218,
+        8.320071507943794
+      ],
+      "seconds": [
+        8.331459558801726,
+        8.285726652946323,
+        8.322504851035774
+      ],
+      "peak_bytes": [
+        6721242112,
+        6721242112,
+        6721242112
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 8.322504851035774,
+      "output_sha256": "790a92ab0855a563f03cb4d7e343ed9ce76da5a2a7044a1439c00efcb817a280"
+    },
+    {
+      "version": "v0.2.1",
+      "stage": "decode",
+      "profile": "native-fp16",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false,
+        "decode_fusions": true,
+        "cutlass_ffn": true
+      },
+      "ck": null,
+      "warmup_s": [
+        14.814351759850979,
+        11.037935383152217
+      ],
+      "seconds": [
+        11.088805114850402,
+        11.126087895128876,
+        11.140561532927677
+      ],
+      "peak_bytes": [
+        8531051520,
+        8531051520,
+        8531051520
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 11.126087895128876,
+      "output_sha256": "a2bc4164eb2b23da0fba7a10b8bfbd8127bd9e10c89f2991c97f99982399440a"
+    },
+    {
+      "version": "v0.2.1",
+      "stage": "decode",
+      "profile": "native-int8",
+      "settings": {
+        "tile_batch": 4,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": false,
+        "compile_decoder": true,
+        "log_calls": false,
+        "int8_decode": true,
+        "decode_fusions": true,
+        "cutlass_int8": true
+      },
+      "ck": "0.2.39",
+      "warmup_s": [
+        9.481722205877304,
+        6.151101442985237
+      ],
+      "seconds": [
+        6.162421643966809,
+        6.196648787939921,
+        6.169797864044085
+      ],
+      "peak_bytes": [
+        6106349056,
+        6106349056,
+        6106349056
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        3,
+        243,
+        672,
+        672
+      ],
+      "median_s": 6.169797864044085,
+      "output_sha256": "e1e43c85391b1654a895304e4f808f112b1b6223e7a3793b260e8528be89a251"
+    },
+    {
+      "version": "v0.1.0",
+      "stage": "encode",
+      "profile": "fp16",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": true,
+        "compile_decoder": false,
+        "log_calls": false
+      },
+      "ck": null,
+      "warmup_s": [
+        13.642915643984452,
+        4.991765135899186
+      ],
+      "seconds": [
+        5.0261823299806565,
+        5.043969786027446,
+        5.016882420051843
+      ],
+      "peak_bytes": [
+        13792742912,
+        13792742912,
+        13792742912
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "median_s": 5.0261823299806565,
+      "output_sha256": "d10cfe3f75de94c755581eb4fddaad32e0ae8cf954641294c58daa0169305ee8"
+    },
+    {
+      "version": "v0.2.0",
+      "stage": "encode",
+      "profile": "fp16",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": true,
+        "compile_decoder": false,
+        "log_calls": false
+      },
+      "ck": null,
+      "warmup_s": [
+        8.98118079197593,
+        5.0163341970182955
+      ],
+      "seconds": [
+        5.049598814919591,
+        5.000457502901554,
+        4.971980838803574
+      ],
+      "peak_bytes": [
+        13792742912,
+        13792742912,
+        13792742912
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "median_s": 5.000457502901554,
+      "output_sha256": "e8261ffbcd34a17b66ce415bbf558267af373cc073ba5d9a07b553221027f69c"
+    },
+    {
+      "version": "v0.2.0",
+      "stage": "encode",
+      "profile": "int8",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": true,
+        "compile_decoder": false,
+        "log_calls": false,
+        "int8_encode": true
+      },
+      "ck": "0.2.34",
+      "warmup_s": [
+        15.447629774920642,
+        4.624337079934776
+      ],
+      "seconds": [
+        4.643181371036917,
+        4.6557880491018295,
+        4.668369516963139
+      ],
+      "peak_bytes": [
+        14891664896,
+        14891664896,
+        14891664896
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "median_s": 4.6557880491018295,
+      "output_sha256": "ec5ad4da4d979d3a51e3e0b73efc9fc4e277ad8ff380202866c74a0cc806905f"
+    },
+    {
+      "version": "v0.2.1",
+      "stage": "encode",
+      "profile": "fp16",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": true,
+        "compile_decoder": false,
+        "log_calls": false
+      },
+      "ck": null,
+      "warmup_s": [
+        8.752223300980404,
+        4.981562010012567
+      ],
+      "seconds": [
+        4.9575762609019876,
+        4.977415418950841,
+        5.004702783888206
+      ],
+      "peak_bytes": [
+        13134333440,
+        13134333440,
+        13134333440
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "median_s": 4.977415418950841,
+      "output_sha256": "32f1fed74d4c9ab4ec69711b57b261a6d080e1a27fbbdc7dc3292226ec673bf7"
+    },
+    {
+      "version": "v0.2.1",
+      "stage": "encode",
+      "profile": "int8",
+      "settings": {
+        "tile_batch": 2,
+        "decoder_tile_size": 256,
+        "encoder_tile_size": 672,
+        "encoder_staged_batch": 4,
+        "compile_encoder": true,
+        "compile_decoder": false,
+        "log_calls": false,
+        "int8_encode": true
+      },
+      "ck": "0.2.39",
+      "warmup_s": [
+        11.563025231007487,
+        3.398552040103823
+      ],
+      "seconds": [
+        3.4159779439214617,
+        3.4205622591543943,
+        3.4267133618704975
+      ],
+      "peak_bytes": [
+        13988150784,
+        13988150784,
+        13988150784
+      ],
+      "same_as_warmup": [
+        true,
+        true,
+        true
+      ],
+      "output_shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "median_s": 3.4205622591543943,
+      "output_sha256": "31396484e0add266f323315b285fa137511f638dd5fb47e06e8eadbe437f040f"
+    }
+  ],
+  "output_differences": {
+    "decode-v0.1.0-fp16": {
+      "vs": "decode-v0.2.0-fp16",
+      "mae": 0.0,
+      "max_abs": 0,
+      "relative_l2": 0.0
+    },
+    "decode-v0.2.1-fp16": {
+      "vs": "decode-v0.2.0-fp16",
+      "mae": 0.0,
+      "max_abs": 0,
+      "relative_l2": 0.0
+    },
+    "decode-v0.2.1-fusion-int8": {
+      "vs": "decode-v0.2.0-int8",
+      "mae": 0.0018282069234129474,
+      "max_abs": 0.3767933249473572,
+      "relative_l2": 0.007344373606938217,
+      "psnr_db": 49.11700509731429
+    },
+    "decode-v0.2.1-int8": {
+      "vs": "decode-v0.2.0-int8",
+      "mae": 0.0014532473702627948,
+      "max_abs": 0.20909669995307922,
+      "relative_l2": 0.005818817651927376,
+      "psnr_db": 51.1394053692682
+    },
+    "decode-v0.2.1-native-fp16": {
+      "vs": "decode-v0.2.0-fp16",
+      "mae": 4.008129766268239e-05,
+      "max_abs": 0.003500044345855713,
+      "relative_l2": 0.0002070514342011166,
+      "psnr_db": 80.11947104167771
+    },
+    "decode-v0.2.1-native-int8": {
+      "vs": "decode-v0.2.0-int8",
+      "mae": 0.0018282069234129474,
+      "max_abs": 0.3767933249473572,
+      "relative_l2": 0.007344373606938217,
+      "psnr_db": 49.11700509731429
+    },
+    "encode-v0.1.0-fp16": {
+      "vs": "encode-v0.2.0-fp16",
+      "mae": 0.0001306832582284348,
+      "max_abs": 0.030529141426086426,
+      "relative_l2": 0.0003563131549809466
+    },
+    "encode-v0.2.1-fp16": {
+      "vs": "encode-v0.2.0-fp16",
+      "mae": 4.365838854364438e-09,
+      "max_abs": 0.0011601448059082031,
+      "relative_l2": 1.9041535521655439e-06
+    },
+    "encode-v0.2.1-int8": {
+      "vs": "encode-v0.2.0-int8",
+      "mae": 0.00013285809817191945,
+      "max_abs": 0.02037036418914795,
+      "relative_l2": 0.0003569276495303534
+    }
+  }
+}

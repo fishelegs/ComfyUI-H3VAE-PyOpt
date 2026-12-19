@@ -140,7 +140,7 @@ independent processes without that fallback, without raising the cache limit.
 
 ## Reproduce current runtime
 
-The [README](../README.md#直接测试) provides timing commands and minimal workflows.
+The [README](../README.md#benchmarking) provides timing commands and minimal workflows.
 For wrapper/offload validation, use a fresh output path:
 
 ```bash

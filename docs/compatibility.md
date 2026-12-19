@@ -5,12 +5,19 @@ repository. It is evidence for those specific configurations, not a guarantee
 that every GPU, operating system, driver, tile size, or model revision behaves
 the same way.
 
+## Version comparison and native SM120 kernels (2026-12-20)
+
+See the [v0.1.0 to v0.2.1 rerun](version_benchmarks.md) for single-GPU
+encoder and decoder timings, measurement settings and output differences.
+[Native FP16](cutlass_ffn.md) and [native INT8](int8_attention.md)
+are independent, opt-in Linux CUDA builds. The default loader needs neither.
+
 ## Multi-GPU decode and comfy-kitchen 0.2.39 (2026-12-19)
 
 See [measurements and limitations](distributed_decode.md) for SM120 testing,
 including a single-GPU comparison with 0.2.34 and a ComfyUI reload check.
 
-## Latest INT8 norm1 integration (2026-10-08)
+## INT8 norm1 integration (2026-10-08)
 
 Validated on RTX PRO 5000 72GB / SM120, Linux, Python 3.12.14,
 PyTorch 2.11.0+cu130, CUDA 13.0, Triton 3.6.0 and comfy-kitchen 0.2.34.

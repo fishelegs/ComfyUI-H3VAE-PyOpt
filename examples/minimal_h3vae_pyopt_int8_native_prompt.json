@@ -1,0 +1,73 @@
+{
+  "prompt": {
+    "1": {
+      "inputs": {
+        "vae_name": "use default",
+        "dtype": "fp16",
+        "decoder_tile_size": 256,
+        "tile_batch": 4,
+        "compile_decoder": true,
+        "compile_encoder": true,
+        "encoder_staged_batch": 4,
+        "cudnn_benchmark": true,
+        "warmup": "none",
+        "warmup_frames": 243,
+        "warmup_width": 672,
+        "warmup_height": 672,
+        "log_calls": false,
+        "encoder_tile_size": 0,
+        "fast_linear": false,
+        "int8_decode": true,
+        "int8_encode": false,
+        "decode_fusions": true,
+        "model_code_dir": "/path/to/MiniMax-H3/FL2VA/video_vae",
+        "weights_path": "/path/to/minimax_h3_video_vae_fp16.safetensors",
+        "cutlass_int8": true
+      },
+      "class_type": "H3VAEPyOptLoader",
+      "_meta": {
+        "title": "MiniMax H3 VAE Load (SM120 native INT8)"
+      }
+    },
+    "2": {
+      "inputs": {
+        "width": 672,
+        "height": 672,
+        "length": 243
+      },
+      "class_type": "EmptyMiniMaxH3LatentAV",
+      "_meta": {
+        "title": "Empty MiniMax H3 AV Latent"
+      }
+    },
+    "3": {
+      "inputs": {
+        "samples": [
+          "2",
+          0
+        ],
+        "vae": [
+          "1",
+          0
+        ]
+      },
+      "class_type": "VAEDecode",
+      "_meta": {
+        "title": "VAE Decode"
+      }
+    },
+    "4": {
+      "inputs": {
+        "images": [
+          "3",
+          0
+        ]
+      },
+      "class_type": "PreviewImage",
+      "_meta": {
+        "title": "Preview decoded frames"
+      }
+    }
+  },
+  "client_id": "h3vae-pyopt-int8-native-example"
+}
