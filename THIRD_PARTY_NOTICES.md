@@ -18,7 +18,7 @@ third-party components.
 - **Triton** — used for custom GPU kernels, distributed separately under its
   own license.
 - **NVIDIA CUTLASS and CUDA Toolkit** — external headers and build tools for
-  the optional `cutlass_ffn` kernel. Each is distributed separately under
+  the optional `cutlass_ffn` and `cutlass_int8` kernels. Each is distributed separately under
   its own license.
 - **safetensors** — used to load model weights, distributed separately under
   its own license.

@@ -79,6 +79,11 @@ def require_backend():
 
 def prequantized_linear(q, scale, weight, weight_scale, bias=None):
     """Same CK CUTLASS GEMM, consuming already quantized data exactly once."""
+    return _prequantized_linear(q, scale, weight, weight_scale, bias, None)
+
+
+def _prequantized_linear(q, scale, weight, weight_scale, bias, out):
+    """Only pass an output slice of a fresh private allocation."""
     backend = require_backend()
     m, k = q.shape
     n = weight.shape[0]
@@ -95,7 +100,11 @@ def prequantized_linear(q, scale, weight, weight_scale, bias=None):
         raise ValueError('NVIDIA CUDA required')
     if bias is not None and (bias.dtype != torch.float16 or bias.numel() != n):
         raise ValueError('FP16 bias matching output channels required')
-    out = torch.empty((m, n), device=q.device, dtype=torch.float16)
+    if out is None:
+        out = torch.empty((m, n), device=q.device, dtype=torch.float16)
+    elif (out.shape != (m, n) or out.dtype != torch.float16 or out.device != q.device
+          or not out.is_contiguous() or out.data_ptr() % 16):
+        raise ValueError("Expected aligned contiguous FP16 output of the requested shape")
     bias_arg = bias if bias is not None else torch.empty(0, device=q.device, dtype=torch.float16)
     wrap = backend._wrap_for_dlpack
     with torch.cuda.device(q.device):

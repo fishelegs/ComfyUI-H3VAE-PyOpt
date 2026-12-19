@@ -1,4 +1,4 @@
-"""Compare two independent FP16 H3 decoders on one GPU."""
+"""Compare two independent FP16 or fused INT8 H3 decoders on one GPU."""
 
 import argparse
 import json
@@ -25,10 +25,18 @@ def main():
     )
     parser.add_argument("--tile-batch", type=int, default=2, choices=(2, 4, 8))
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--reverse", action="store_true", help="Time Triton first")
+    parser.add_argument(
+        "--reverse", action="store_true", help="Time the baseline first"
+    )
+    parser.add_argument(
+        "--int8", action="store_true", help="Compare the INT8 QKV pipeline at batch 4"
+    )
     args = parser.parse_args()
+    if args.int8 and args.tile_batch != 4:
+        parser.error("--int8 requires --tile-batch 4")
     models = {}
-    for name in ("triton", "cutlass"):
+    baseline = "int8" if args.int8 else "triton"
+    for name in (baseline, "cutlass"):
         native = name == "cutlass"
         model = H3VAEPyOptRuntime(
             compile_encoder=False,
@@ -36,11 +44,28 @@ def main():
             log_calls=False,
             tile_batch=args.tile_batch,
             decode_fusions=True,
-            cutlass_ffn=native,
+            int8_decode=args.int8,
+            cutlass_int8=native and args.int8,
+            cutlass_ffn=native and not args.int8,
         ).eval()
-        count = sum(isinstance(m, FusedFP16FFN) for m in model.core.decoder.modules())
-        if count != 36 or model.cutlass_ffn != native:
-            raise RuntimeError(f"Unexpected fused FFN configuration, count {count}")
+        if args.int8:
+            from opt.int8_cutlass import CutlassDecoder
+
+            count = sum(
+                isinstance(m, CutlassDecoder) for m in model.core.decoder.modules()
+            )
+            if (
+                count != int(native)
+                or not model.int8_decode
+                or model.cutlass_int8 != native
+            ):
+                raise RuntimeError("Unexpected INT8 decoder configuration")
+        else:
+            count = sum(
+                isinstance(m, FusedFP16FFN) for m in model.core.decoder.modules()
+            )
+            if count != 36 or model.cutlass_ffn != native:
+                raise RuntimeError(f"Unexpected fused FFN configuration, count {count}")
         models[name] = model
     v = torch.load(args.latent, map_location="cpu", weights_only=True).cuda().float()
     if v.ndim != 5 or v.shape[:2] != (1, 24):
@@ -50,17 +75,18 @@ def main():
         .half()
         .contiguous(memory_format=torch.channels_last_3d)
     )
-    names = {"A": "triton", "P": "cutlass"}
+    names = {"A": baseline, "P": "cutlass"}
     report = {
         "latent": list(z.shape),
         "tile_batch": args.tile_batch,
         "order": "APPAPAAP" if args.reverse else "PAAPAPPA",
         "warmup_native_calls": {},
         "peak_extra_bytes": {},
-        "triton": [],
+        baseline: [],
         "cutlass": [],
     }
-    op = torch.ops.h3vae_cutlass.project
+    op_name = "qkv" if args.int8 else "project"
+    op = getattr(torch.ops.h3vae_cutlass, op_name)
 
     def counted(*args):
         nonlocal calls
@@ -74,7 +100,7 @@ def main():
         mem = torch.cuda.memory_allocated()
         calls = 0
         check = (
-            patch.object(torch.ops.h3vae_cutlass, "project", counted)
+            patch.object(torch.ops.h3vae_cutlass, op_name, counted)
             if i < 2
             else nullcontext()
         )
@@ -103,7 +129,7 @@ def main():
             )
         print(i, name, seconds, peak, flush=True)
         del y
-    report["speedup"] = statistics.median(report["triton"]) / statistics.median(
+    report["speedup"] = statistics.median(report[baseline]) / statistics.median(
         report["cutlass"]
     )
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

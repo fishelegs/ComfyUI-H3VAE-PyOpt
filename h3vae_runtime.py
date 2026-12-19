@@ -337,10 +337,19 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                  fast_linear: bool = False, int8_decode: bool = False,
                  int8_encode: bool = False, decode_fusions: bool = False,
                  compact_decode: bool = False, fast_load: bool = False,
-                 cutlass_ffn: bool = False):
+                 cutlass_ffn: bool = False, cutlass_int8: bool = False):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
+        if cutlass_int8:
+            if not (decode_fusions and int8_decode and int(tile_batch) == 4
+                    and int(decoder_tile_size) == 256 and qk_rows == 8):
+                raise ValueError(
+                    "cutlass_int8 requires decode_fusions, int8_decode, tile_batch=4, "
+                    "decoder_tile_size=256 and qk_rows=8"
+                )
+            if os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto").lower() != "auto":
+                raise ValueError("cutlass_int8 requires the auto SDPA backend")
         if cutlass_ffn and (not decode_fusions or int8_decode):
             raise ValueError("cutlass_ffn requires decode_fusions=true and int8_decode=false")
         _validate_decode_fusions_options(
@@ -375,6 +384,12 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             raise ValueError("encoder_tile_size must be 0 (auto) or a positive multiple of 16")
         if int(tile_batch) < 0:
             raise ValueError("tile_batch must be non-negative")
+        if cutlass_int8:
+            from opt.int8_norm1_quant import supports_norm1_quant
+            if not supports_norm1_quant(device):
+                raise RuntimeError("cutlass_int8 requires SM120, PyTorch 2.11.0, CUDA 13.0 and Triton 3.6.0")
+            from opt.cutlass_ffn import load_cutlass_qkv
+            load_cutlass_qkv()
         if cutlass_ffn:
             if torch.cuda.get_device_capability(device) != (12, 0):
                 raise RuntimeError("cutlass_ffn requires NVIDIA SM120")
@@ -434,7 +449,10 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 from opt.fp16_swiglu_gemm import clone_fp16_decoder
                 new_dec = clone_fp16_decoder(new_dec, (128, 64, 64, 4, 2),
                                              cutlass_ffn=cutlass_ffn)
-        if compile_decoder:
+        if cutlass_int8:
+            from opt.int8_cutlass import CutlassDecoder
+            new_dec = CutlassDecoder(new_dec, DECODER_COMPILE_MODE)
+        elif compile_decoder:
             new_dec = torch.compile(new_dec, mode=DECODER_COMPILE_MODE, dynamic=False)
         core.decoder = new_dec
         self.tile_batch = int(tile_batch)
@@ -476,6 +494,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         self.int8_encode = int8_encode
         self.decode_fusions = bool(decode_fusions)
         self.cutlass_ffn = bool(cutlass_ffn)
+        self.cutlass_int8 = bool(cutlass_int8)
         self.int8_encoder_metadata = int8_encoder_metadata
 
         # ---------------- normalization constants ----------------
@@ -497,10 +516,11 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         logger.info(
             "[H3VAE-PyOpt] runtime ready: decoder_tile=%d encoder_tile=%s "
             "tile_batch=%d compile_dec=%s compile_enc=%s staged_batch=%d "
-            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s sdpa=%s",
+            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s cutlass_int8=%s sdpa=%s",
             core.decoder_tile_size, self.encoder_tile_size or "auto", tile_batch, compile_decoder,
             compile_encoder, self.encoder_staged_batch,
             self.fast_linear, self.int8_decode, self.int8_encode, self.decode_fusions, self.cutlass_ffn,
+            self.cutlass_int8,
             os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto"))
 
     # ------------------------------------------------------------------

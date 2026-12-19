@@ -4,6 +4,8 @@ Opt-in **mixed-precision** inference with real INT8 arithmetic on selected
 encoder convolutions and decoder FFNs. Both options default to `false`.
 This is not a fully quantized VAE and is not lossless.
 
+For the optional SM120 batch 4 CUDA/CUTLASS kernel, see [INT8 attention and FFN results](int8_cutlass.md).
+
 ## Scope and requirements
 
 This document's original 72-linear results describe v0.2.0 and

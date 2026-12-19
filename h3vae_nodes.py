@@ -126,6 +126,11 @@ class H3VAEPyOptLoader:
                     "tooltip": "Experimental SM120 FP16 FFN kernel. Requires decode_fusions, "
                                "int8_decode off, H3_CUTLASS_INCLUDE, nvcc and Ninja. "
                                "First use compiles a native extension."}),
+                "cutlass_int8": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental SM120 INT8 QKV/RoPE fusion for four 256px tiles. "
+                               "Requires int8_decode, decode_fusions, Torch 2.11.0 + CUDA 13.0, "
+                               "Triton 3.6.0, H3_CUTLASS_INCLUDE, nvcc and Ninja. "
+                               "Partial batches keep standard INT8."}),
             },
         }
 
@@ -146,7 +151,7 @@ class H3VAEPyOptLoader:
              warmup_height, log_calls, model_code_dir=DEFAULT_MODEL_CODE_DIR,
              weights_path="", encoder_tile_size=0, fast_linear=False,
              int8_decode=False, int8_encode=False, decode_fusions=False,
-             compact_decode=False, fast_load=False, cutlass_ffn=False):
+             compact_decode=False, fast_load=False, cutlass_ffn=False, cutlass_int8=False):
         if bool(fast_linear) and bool(int8_decode):
             raise ValueError(
                 "int8_decode and fast_linear are mutually exclusive; choose one"
@@ -155,7 +160,7 @@ class H3VAEPyOptLoader:
                int(encoder_tile_size), int(tile_batch), bool(compile_decoder), bool(compile_encoder),
                int(encoder_staged_batch), model_code_dir, bool(log_calls),
                bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions),
-               bool(compact_decode), bool(fast_load), bool(cutlass_ffn))
+               bool(compact_decode), bool(fast_load), bool(cutlass_ffn), bool(cutlass_int8))
         vae = _VAE_CACHE.get(key)
         if vae is None:
             weights = _resolve_weights(vae_name, weights_path)
@@ -179,6 +184,7 @@ class H3VAEPyOptLoader:
                 compact_decode=bool(compact_decode),
                 fast_load=bool(fast_load),
                 cutlass_ffn=bool(cutlass_ffn),
+                cutlass_int8=bool(cutlass_int8),
                 log_calls=bool(log_calls),
             )
             vae = build_comfy_vae(runtime)
