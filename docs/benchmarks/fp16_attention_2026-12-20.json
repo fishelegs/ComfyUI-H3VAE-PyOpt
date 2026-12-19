@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-20",
+  "base": "6e92796e9d644944e5eac94940dabb867bc1cccb",
+  "settings": {
+    "seed": 42,
+    "input": "Original generated H3 latent, normalized in FP32 then stored in FP16 channels_last_3d",
+    "output": "FP32 RGB 672x672x243",
+    "gpu": "Single SM120 per job, NVIDIA Graphics Device, 73415 MiB, driver 580.82.07",
+    "platform": "TencentOS Server 4, Linux 5.4",
+    "python": "3.12.15",
+    "torch": "2.11.0+cu130",
+    "triton": "3.6.0",
+    "cuda": "13.0",
+    "cutlass": "4.5.0",
+    "cudnn": "9.19.0",
+    "comfyui": "Separate Comfy SDK 0.37.0 load/offload test only",
+    "encoder_timed": false,
+    "decoder_tile_size": 256,
+    "minimum_overlap": 64,
+    "compact_decode": false,
+    "fast_load": true,
+    "compile_decoder": true,
+    "compile_encoder": false,
+    "qk_rows": 8,
+    "int8_decode": false,
+    "fp32_norm": true,
+    "sdpa": "auto",
+    "timing": "Synchronized wall seconds. One warmup per runtime excluded. Four measured runs per runtime. Paired jobs share one device only within a row.",
+    "peak_extra_bytes": "Additional PyTorch allocation above resident inputs, models, and retained references.",
+    "comparison": "A = sdpa, P = cutlass. Both have decode_fusions and cutlass_ffn enabled. Only P uses fp16_attention. Each case includes one additional untimed same-graph numerical check."
+  },
+  "fp16_attention": [
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 4,
+      "order": "PAAPAPPA",
+      "peak_extra_bytes": {
+        "cutlass": 1981613568,
+        "sdpa": 1981613568
+      },
+      "sdpa": [
+        11.286351511022076,
+        11.303913559997454,
+        11.30842042597942,
+        11.300136998994276
+      ],
+      "cutlass": [
+        11.061721220146865,
+        11.129114632029086,
+        11.129059151979163,
+        11.116749651031569
+      ],
+      "fp16_attention": true,
+      "same_graph_sdpa_calls": 2016,
+      "same_graph_qkv_calls": 2016,
+      "same_graph_rgb_exact": true,
+      "separate_graph_rgb": {
+        "exact": false,
+        "max_abs": 0.005199462175369263,
+        "mae": 3.916578134521842e-05,
+        "rmse": 9.720599330230632e-05,
+        "psnr_db": 80.24613915047084
+      },
+      "speedup": 1.0161037865223634
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 4,
+      "order": "APPAPAAP",
+      "peak_extra_bytes": {
+        "sdpa": 1981613568,
+        "cutlass": 1981613568
+      },
+      "sdpa": [
+        11.10436757397838,
+        11.20146145997569,
+        11.207363534951583,
+        11.201111149042845
+      ],
+      "cutlass": [
+        10.980369881959632,
+        11.013817680068314,
+        11.019949915120378,
+        11.008841301081702
+      ],
+      "fp16_attention": true,
+      "same_graph_sdpa_calls": 2016,
+      "same_graph_qkv_calls": 2016,
+      "same_graph_rgb_exact": true,
+      "separate_graph_rgb": {
+        "exact": false,
+        "max_abs": 0.0047521889209747314,
+        "mae": 4.0039554733084515e-05,
+        "rmse": 9.857018900787748e-05,
+        "psnr_db": 80.12508821374195
+      },
+      "speedup": 1.0172510335011635
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 8,
+      "order": "PAAPAPPA",
+      "peak_extra_bytes": {
+        "cutlass": 1981613568,
+        "sdpa": 1981613568
+      },
+      "sdpa": [
+        10.89208883116953,
+        10.923249619081616,
+        10.944134566932917,
+        10.937437037937343
+      ],
+      "cutlass": [
+        10.57821766892448,
+        10.669029449811205,
+        10.673792506800964,
+        10.674401432042941
+      ],
+      "fp16_attention": true,
+      "same_graph_sdpa_calls": 1008,
+      "same_graph_qkv_calls": 1008,
+      "same_graph_rgb_exact": true,
+      "separate_graph_rgb": {
+        "exact": false,
+        "max_abs": 0.0055234432220458984,
+        "mae": 3.996110172010958e-05,
+        "rmse": 9.842573755202405e-05,
+        "psnr_db": 80.13782644290623
+      },
+      "speedup": 1.0242641156572245
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 8,
+      "order": "APPAPAAP",
+      "peak_extra_bytes": {
+        "sdpa": 1981613568,
+        "cutlass": 1981613568
+      },
+      "sdpa": [
+        10.941755953012034,
+        11.021762065123767,
+        11.026227690977976,
+        11.028016529977322
+      ],
+      "cutlass": [
+        10.742604966973886,
+        10.758643018081784,
+        10.778463419992477,
+        10.772281966172159
+      ],
+      "fp16_attention": true,
+      "same_graph_sdpa_calls": 1008,
+      "same_graph_qkv_calls": 1008,
+      "same_graph_rgb_exact": true,
+      "separate_graph_rgb": {
+        "exact": false,
+        "max_abs": 0.0055234432220458984,
+        "mae": 3.9936290704645216e-05,
+        "rmse": 9.836381902366363e-05,
+        "psnr_db": 80.14329235818138
+      },
+      "speedup": 1.0240149818099287
+    }
+  ],
+  "default_comparison": {
+    "A": "Default FP16 decoding, tile_batch=2, fusions off",
+    "B": "tile_batch=8, decode_fusions, cutlass_ffn and fp16_attention on",
+    "runs": [
+      {
+        "order": "BAABABBA",
+        "A": [
+          11.53472393611446,
+          11.571901456220075,
+          11.608553512953222,
+          11.588179297046736
+        ],
+        "B": [
+          10.633287098025903,
+          10.730493927840143,
+          10.74295134888962,
+          10.740974457003176
+        ],
+        "peak_extra_bytes": {
+          "A": 1981613568,
+          "B": 1981613568
+        },
+        "rgb_max_abs": 0.006125032901763916,
+        "rgb_mae": 4.346291461843066e-05,
+        "rgb_psnr_db": 79.72639465332031,
+        "latency_reduction_percent": 7.29104698041827
+      },
+      {
+        "order": "ABBABAAB",
+        "A": [
+          11.628703146008775,
+          11.698148428928107,
+          11.702729384880513,
+          11.69648693013005
+        ],
+        "B": [
+          10.809421435929835,
+          10.829025845974684,
+          10.844122050795704,
+          10.825759256957099
+        ],
+        "peak_extra_bytes": {
+          "A": 1981613568,
+          "B": 1981613568
+        },
+        "rgb_max_abs": 0.005250036716461182,
+        "rgb_mae": 4.3412910599727184e-05,
+        "rgb_psnr_db": 79.73551177978516,
+        "latency_reduction_percent": 7.436962489149135
+      }
+    ]
+  }
+}

@@ -37,6 +37,7 @@ class CompactDecodeTests(unittest.TestCase):
         loader = nodes.H3VAEPyOptLoader()
         options = loader.INPUT_TYPES()
         self.assertIs(options["optional"]["compact_decode"][1]["default"], False)
+        self.assertIs(options["optional"]["fp16_attention"][1]["default"], False)
         params = {
             name: spec[1]["default"] for name, spec in options["required"].items()
         }
@@ -70,3 +71,9 @@ class CompactDecodeTests(unittest.TestCase):
                 [c.kwargs["compact_decode"] for c in create.call_args_list],
                 [False, False, False, False, False, True],
             )
+            fp16 = params | {"tile_batch": 4, "decode_fusions": True, "cutlass_ffn": True}
+            sdpa = loader.load(**fp16)[0]
+            native_fp16 = loader.load(**fp16, fp16_attention=True)[0]
+            self.assertIsNot(sdpa, native_fp16)
+            self.assertTrue(create.call_args.kwargs["fp16_attention"])
+            self.assertIs(loader.load(**fp16)[0], sdpa)

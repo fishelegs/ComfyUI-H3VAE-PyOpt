@@ -1,7 +1,8 @@
-"""Compare H3 decode paths on one GPU, optionally isolating INT8 attention."""
+"""Compare H3 decode paths on one GPU, including optional attention kernels."""
 
 import argparse
 import json
+import math
 import statistics
 import time
 from contextlib import ExitStack
@@ -41,7 +42,14 @@ def main():
         action="store_true",
         help="Also restore the original FFN-up launch plan for the SDPA baseline",
     )
+    parser.add_argument(
+        "--fp16-attention",
+        action="store_true",
+        help="Use CUTLASS FFN in both FP16 runs and compare the native attention switch",
+    )
     args = parser.parse_args()
+    if args.fp16_attention and (args.int8 or args.tile_batch not in (4, 8)):
+        parser.error("--fp16-attention requires FP16 and --tile-batch 4 or 8")
     if args.legacy_ffn and not args.attention:
         parser.error("--legacy-ffn requires --attention")
     if args.attention and not args.int8:
@@ -50,7 +58,7 @@ def main():
         parser.error("--int8 requires --tile-batch 4")
     models = {}
     baseline = "int8" if args.int8 else "triton"
-    if args.attention:
+    if args.attention or args.fp16_attention:
         baseline = "sdpa"
     for name in ("cutlass",) if args.attention else (baseline, "cutlass"):
         native = name == "cutlass"
@@ -62,7 +70,8 @@ def main():
             decode_fusions=True,
             int8_decode=args.int8,
             cutlass_int8=native and args.int8,
-            cutlass_ffn=native and not args.int8,
+            cutlass_ffn=(native or args.fp16_attention) and not args.int8,
+            fp16_attention=native and args.fp16_attention,
         ).eval()
         if args.int8:
             from opt.int8_cutlass import CutlassDecoder
@@ -80,7 +89,7 @@ def main():
             count = sum(
                 isinstance(m, FusedFP16FFN) for m in model.core.decoder.modules()
             )
-            if count != 36 or model.cutlass_ffn != native:
+            if count != 36 or model.cutlass_ffn != (native or args.fp16_attention):
                 raise RuntimeError(f"Unexpected fused FFN configuration, count {count}")
         models[name] = model
     if args.attention:
@@ -107,6 +116,9 @@ def main():
     if args.attention:
         op_name = "attention"
         report["legacy_ffn_baseline"] = args.legacy_ffn
+    if args.fp16_attention:
+        report["fp16_attention"] = True
+        op_name = "fp16_attention"
     op = getattr(torch.ops.h3vae_cutlass, op_name)
 
     def sdpa(qkv):
@@ -125,6 +137,26 @@ def main():
         calls += 1
         return op(*args)
 
+    def fp16_qkv(x, weight, bias, cosine, sine):
+        # Use the existing runtime import to avoid registering qk_rope twice.
+        from decoder_fused_qk_rope import qk_rope
+
+        nonlocal qkv_calls
+        qkv_calls += 1
+        projected = torch.nn.functional.linear(x, weight, bias)
+        q, k = qk_rope(projected, cosine, sine, 32, 1e-5, 8)
+        v = projected.view(*x.shape[:2], 32, 192)[..., 128:]
+        return torch.stack((q, k, v))
+
+    def fp16_sdpa(qkv):
+        nonlocal sdpa_calls
+        q, k, v = qkv.unbind()
+        sdpa_calls += 1
+        y = torch.nn.functional.scaled_dot_product_attention(
+            q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), scale=0.125
+        )
+        return y.transpose(1, 2).nan_to_num(0.0)
+
     for i, key in enumerate("AP" + report["order"]):
         name = names[key]
         torch.cuda.synchronize()
@@ -141,7 +173,7 @@ def main():
                     stack.enter_context(
                         patch("opt.int8_cutlass._up_tiles", legacy_tiles)
                     )
-            elif i < 2:
+            elif i < 2 and not args.fp16_attention:
                 stack.enter_context(
                     patch.object(torch.ops.h3vae_cutlass, op_name, counted)
                 )
@@ -149,7 +181,7 @@ def main():
             y = models[name].decode(z)
             torch.cuda.synchronize()
             seconds = time.perf_counter() - start
-        if i < 2:
+        if i < 2 and not args.fp16_attention:
             if bool(calls) != (key == "P"):
                 raise RuntimeError(f"Unexpected native calls for {name}: {calls}")
             report["warmup_native_calls"][name] = calls
@@ -168,9 +200,41 @@ def main():
             ref = y
             if not torch.isfinite(ref).all():
                 raise RuntimeError("Nonfinite reference")
-        if not torch.equal(ref.view(torch.int32), y.view(torch.int32)):
+        if args.fp16_attention and i == 1:
+            # Isolate the attention change from retuning in the two compiled models.
+            # Override only the generated graph's dispatcher in this untimed check.
+            qkv_calls = 0
+            with (
+                patch.object(op, "default", fp16_sdpa),
+                patch.object(torch.ops.h3vae_cutlass.fp16_qkv, "default", fp16_qkv),
+            ):
+                control = models[name].decode(z)
+            if not sdpa_calls or qkv_calls != sdpa_calls:
+                raise RuntimeError("Unexpected native QKV and attention counts")
+            if not torch.equal(control.view(torch.int32), y.view(torch.int32)):
+                raise RuntimeError(f"Same-graph RGB mismatch, max abs {(control - y).abs().max().item()}")
+            del control
+            report.pop("warmup_native_calls")
+            report["same_graph_sdpa_calls"] = sdpa_calls
+            report["same_graph_qkv_calls"] = qkv_calls
+            report["same_graph_rgb_exact"] = True
+            if not torch.isfinite(y).all():
+                raise RuntimeError("Nonfinite candidate")
+            diff = y - ref
+            mse = diff.square().mean().item()
+            report["separate_graph_rgb"] = {
+                "exact": torch.equal(ref.view(torch.int32), y.view(torch.int32)),
+                "max_abs": diff.abs().max().item(),
+                "mae": diff.abs().mean().item(),
+                "rmse": mse ** 0.5,
+                "psnr_db": -10 * math.log10(mse) if mse else None,
+            }
+            del diff
+            native_ref = y
+        expected = native_ref if args.fp16_attention and key == "P" else ref
+        if not torch.equal(expected.view(torch.int32), y.view(torch.int32)):
             raise RuntimeError(
-                f"RGB mismatch for {name}, max abs {(ref - y).abs().max().item()}"
+                f"RGB mismatch for {name}, max abs {(expected - y).abs().max().item()}"
             )
         if i >= 2:
             report[name].append(seconds)

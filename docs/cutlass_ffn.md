@@ -4,7 +4,8 @@ The optional `cutlass_ffn` switch targets the H3 decoder with 2 or 4 spatial
 tiles per batch. Its default is off. For batch 8 the existing Triton schedule
 is competitive. For a one-off decode, building the extension may cost more
 time than it saves. The encoder, spatial overlap, attention backend and
-checkpoint stay unchanged.
+checkpoint stay unchanged. To add the separate native QKV and attention
+kernels, see [FP16 attention](fp16_attention.md).
 
 ## Setup
 

@@ -338,7 +338,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                  int8_encode: bool = False, decode_fusions: bool = False,
                  compact_decode: bool = False, fast_load: bool = False,
                  cutlass_ffn: bool = False, cutlass_int8: bool = False,
-                 fast_fp16_encode: bool = False):
+                 fast_fp16_encode: bool = False, fp16_attention: bool = False):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
@@ -363,6 +363,18 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 )
             if os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto").lower() != "auto":
                 raise ValueError("cutlass_int8 requires the auto SDPA backend")
+        self.fp16_attention = bool(fp16_attention)
+        if self.fp16_attention:
+            if not (cutlass_ffn and int(tile_batch) in (4, 8)
+                    and int(decoder_tile_size) == 256 and qk_rows == 8):
+                raise ValueError(
+                    "fp16_attention requires cutlass_ffn, tile_batch=4 or 8, "
+                    "decoder_tile_size=256 and qk_rows=8"
+                )
+            if os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto").lower() != "auto":
+                raise ValueError("fp16_attention requires the auto SDPA backend")
+            if torch.__version__.split("+")[0] != "2.11.0" or torch.version.cuda != "13.0":
+                raise RuntimeError("fp16_attention requires PyTorch 2.11.0 and CUDA 13.0")
         if cutlass_ffn and (not decode_fusions or int8_decode):
             raise ValueError("cutlass_ffn requires decode_fusions=true and int8_decode=false")
         _validate_decode_fusions_options(
@@ -408,6 +420,9 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 raise RuntimeError("cutlass_ffn requires NVIDIA SM120")
             from opt.cutlass_ffn import load_cutlass
             load_cutlass()
+            if self.fp16_attention:
+                from opt.cutlass_ffn import load_fp16_attention
+                load_fp16_attention()
 
         (clone_with_qk_fusion, fused_suffix, next_fused_prefix, replace_selected,
          encode_staged, enable_decoder_attention_in_graph) = _import_opt_modules()
@@ -427,7 +442,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         # ---------------- decoder wiring ----------------
         raw_dec = core.decoder
         enable_decoder_attention_in_graph(raw_dec)
-        new_dec = clone_with_qk_fusion(raw_dec, qk_rows)
+        new_dec = clone_with_qk_fusion(raw_dec, qk_rows, fp16_attention=self.fp16_attention)
         if fast_linear:
             from opt.kitchen_linear import install_kitchen_linears
             count = install_kitchen_linears(new_dec)
@@ -529,11 +544,11 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         logger.info(
             "[H3VAE-PyOpt] runtime ready: decoder_tile=%d encoder_tile=%s "
             "tile_batch=%d compile_dec=%s compile_enc=%s staged_batch=%d "
-            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s cutlass_int8=%s fast_fp16_encode=%s sdpa=%s",
+            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s cutlass_int8=%s fast_fp16_encode=%s fp16_attention=%s sdpa=%s",
             core.decoder_tile_size, self.encoder_tile_size or "auto", tile_batch, compile_decoder,
             compile_encoder, self.encoder_staged_batch,
             self.fast_linear, self.int8_decode, self.int8_encode, self.decode_fusions, self.cutlass_ffn,
-            self.cutlass_int8, self.fast_fp16_encode,
+            self.cutlass_int8, self.fast_fp16_encode, self.fp16_attention,
             os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto"))
 
     # ------------------------------------------------------------------

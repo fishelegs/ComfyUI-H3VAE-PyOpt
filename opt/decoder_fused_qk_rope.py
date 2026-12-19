@@ -1,6 +1,6 @@
 """Opt-in, inference-only QK RMSNorm/RoPE fusion; no model source edits.
 
-Keep PyTorch Linear and Flash SDPA. Stats are FP32; normalized Q/K and
+Keep PyTorch Linear and use Flash SDPA by default. Stats are FP32; normalized Q/K and
 each FP16 rotary product retain the eager rounding boundaries.
 """
 import copy
@@ -54,26 +54,40 @@ def _fake(x,cos,sin,heads,eps,rows):
     return x.new_empty(shape),x.new_empty(shape)
 
 class FusedQKAttention(torch.nn.Module):
-    def __init__(self,original,rows=8):
+    def __init__(self,original,rows=8,*,fp16_attention=False):
         super().__init__()
         if original.spatial_parallel or not isinstance(original.norm_q,torch.nn.RMSNorm) or not isinstance(original.norm_k,torch.nn.RMSNorm):
             raise ValueError('single-device RMSNorm attention required')
         if original.norm_q.weight is not None or original.norm_k.weight is not None or original.dim_head!=64 or original.norm_q.eps!=original.norm_k.eps:
             raise ValueError('expected head=64 and unaffined equal-eps QK norms')
+        if fp16_attention and (
+            original.heads != 32 or rows != 8 or original.norm_q.eps != 1e-5
+            or type(original.to_qkv) is not torch.nn.Linear
+            or original.to_qkv.bias is None or original.to_qkv.weight.shape != (6144, 2048)
+        ):
+            raise ValueError("fp16_attention requires the original H3 QKV and RMSNorm profile")
         self.original=original
         self.rows=rows
+        self.fp16_attention=fp16_attention
     def forward(self,x,rotary_pos_emb=None,pack_info={}):
         if rotary_pos_emb is None:
             return self.original(x,rotary_pos_emb,pack_info)
         b,n,_=x.shape
         a=self.original
-        qkv=a.to_qkv(x)
-        q,k=qk_rope(qkv,*rotary_pos_emb,a.heads,a.norm_q.eps,self.rows)
-        v=qkv.view(b,n,a.heads,3*a.dim_head)[...,2*a.dim_head:]
-        y=a.perform_attention(q,k,v,pack_info)
+        # Short batches, other sequence lengths and masked attention keep H3's path.
+        if self.fp16_attention and not pack_info and b in (4, 8) and n == 1797:
+            packed = torch.ops.h3vae_cutlass.fp16_qkv(
+                x, a.to_qkv.weight, a.to_qkv.bias, *rotary_pos_emb
+            )
+            y = torch.ops.h3vae_cutlass.fp16_attention(packed)
+        else:
+            qkv=a.to_qkv(x)
+            q,k=qk_rope(qkv,*rotary_pos_emb,a.heads,a.norm_q.eps,self.rows)
+            v=qkv.view(b,n,a.heads,3*a.dim_head)[...,2*a.dim_head:]
+            y=a.perform_attention(q,k,v,pack_info)
         return a.to_out(y.reshape(b,n,-1))
 
-def clone_with_qk_fusion(raw,rows=8):
+def clone_with_qk_fusion(raw,rows=8,*,fp16_attention=False):
     """Copy module containers, share read-only weights; original stays intact."""
     if raw.training or os.environ.get('MINIMAX_H3_VAE_DECODER_VIT_FP32_NORM','1').lower() in ('0','false','no','off'):
         raise ValueError('QK fusion requires eval inference with FP32 norm enabled')
@@ -83,7 +97,7 @@ def clone_with_qk_fusion(raw,rows=8):
     for block in raw.transformer_blocks:
         new=copy.copy(block)
         new._modules=block._modules.copy()
-        new.attn=FusedQKAttention(block.attn,rows).eval()
+        new.attn=FusedQKAttention(block.attn,rows,fp16_attention=fp16_attention).eval()
         blocks.append(new)
     decoder.transformer_blocks=torch.nn.ModuleList(blocks)
     return decoder

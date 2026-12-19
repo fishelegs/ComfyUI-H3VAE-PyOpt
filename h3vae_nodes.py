@@ -135,6 +135,11 @@ class H3VAEPyOptLoader:
                     "tooltip": "Experimental SM120 FP16 video encoder. Skips causal zeros "
                                "and unused final frames. Requires cuDNN, compile_encoder=true "
                                "and int8_encode=false. Rounding can change."}),
+                "fp16_attention": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental SM120 native attention for 4 or 8 FP16 tiles. "
+                               "Requires cutlass_ffn, tile size 256, auto SDPA, "
+                               "Torch 2.11.0 and CUDA 13.0. Other shapes keep SDPA. "
+                               "Recompilation can change rounding."}),
             },
         }
 
@@ -156,7 +161,7 @@ class H3VAEPyOptLoader:
              weights_path="", encoder_tile_size=0, fast_linear=False,
              int8_decode=False, int8_encode=False, decode_fusions=False,
              compact_decode=False, fast_load=False, cutlass_ffn=False, cutlass_int8=False,
-             fast_fp16_encode=False):
+             fast_fp16_encode=False, fp16_attention=False):
         if bool(fast_linear) and bool(int8_decode):
             raise ValueError(
                 "int8_decode and fast_linear are mutually exclusive; choose one"
@@ -166,7 +171,7 @@ class H3VAEPyOptLoader:
                int(encoder_staged_batch), model_code_dir, bool(log_calls),
                bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions),
                bool(compact_decode), bool(fast_load), bool(cutlass_ffn), bool(cutlass_int8),
-               bool(fast_fp16_encode))
+               bool(fast_fp16_encode), bool(fp16_attention))
         vae = _VAE_CACHE.get(key)
         if vae is None:
             weights = _resolve_weights(vae_name, weights_path)
@@ -192,6 +197,7 @@ class H3VAEPyOptLoader:
                 cutlass_ffn=bool(cutlass_ffn),
                 cutlass_int8=bool(cutlass_int8),
                 fast_fp16_encode=bool(fast_fp16_encode),
+                fp16_attention=bool(fp16_attention),
                 log_calls=bool(log_calls),
             )
             vae = build_comfy_vae(runtime)

@@ -9,6 +9,7 @@ import torch
 _lock = Lock()
 _loaded = False
 _qkv_loaded = False
+_fp16_attention_loaded = False
 
 
 def _build(kernel, name):
@@ -20,14 +21,18 @@ def _build(kernel, name):
     from torch.utils.cpp_extension import load
 
     src = Path(__file__).resolve().parent / "csrc"
-    sources = [str(src / f"{kernel}.{ext}") for ext in ("cpp", "cu")]
-    if kernel == "qkv":
+    cuda_source = "qkv" if kernel == "fp16_attention" else kernel
+    sources = [str(src / f"{kernel}.cpp"), str(src / f"{cuda_source}.cu")]
+    flags = ["-O3", "-arch=sm_120a"]
+    if cuda_source == "qkv":
         sources.append(str(src / "attention.cu"))
+    if kernel == "fp16_attention":
+        flags.append("-DH3_FP16_ATTENTION")
     load(
         name=name,
         sources=sources,
         extra_include_paths=[str(include)],
-        extra_cuda_cflags=["-O3", "-arch=sm_120a"],
+        extra_cuda_cflags=flags,
         is_python_module=False,
     )
 
@@ -44,6 +49,24 @@ def load_cutlass():
             return x.new_empty((*x.shape[:-1], 8192))
 
         _loaded = True
+
+
+def load_fp16_attention():
+    global _fp16_attention_loaded
+    with _lock:
+        if _fp16_attention_loaded:
+            return
+        _build("fp16_attention", "h3vae_fp16_attention_sm120")
+
+        @torch.library.register_fake("h3vae_cutlass::fp16_qkv")
+        def fake_fp16_qkv(x, weight, bias, cosine, sine):
+            return x.new_empty((3, x.shape[0], 1797, 32, 64))
+
+        @torch.library.register_fake("h3vae_cutlass::fp16_attention")
+        def fake_fp16_attention(qkv):
+            return qkv.new_empty(qkv.shape[1:])
+
+        _fp16_attention_loaded = True
 
 
 def load_cutlass_qkv():

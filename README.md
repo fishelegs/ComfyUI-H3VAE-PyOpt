@@ -56,6 +56,7 @@ Start with defaults and change only the settings listed. Keep `dtype=fp16`, `dec
 | [Fused INT8 decode](docs/decode_fusions.md) | `int8_decode=true`, `decode_fusions=true`, `tile_batch=4`. |
 | [Native INT8 decode](docs/int8_attention.md) | Use the fused INT8 row and add `cutlass_int8=true`. |
 | [Native FP16 decode](docs/cutlass_ffn.md) | `decode_fusions=true`, `cutlass_ffn=true`, `tile_batch=2` or `4`. |
+| [Fused FP16 attention](docs/fp16_attention.md) | Set `decode_fusions=true`, `cutlass_ffn=true`, `fp16_attention=true` and `tile_batch=8` or `4`. Requires PyTorch 2.11.0 + CUDA 13.0. Rounding can change. |
 
 **Native builds** require SM120, nvcc, a C++ compiler, Ninja and external CUTLASS headers. Read the [build steps](docs/cutlass_ffn.md#setup) before enabling them. The native INT8 path requires PyTorch 2.11.0, CUDA 13.0, Triton 3.6.0, automatic SDPA and FP32 decoder normalization. Neither native switch is needed for ordinary fused decode.
 

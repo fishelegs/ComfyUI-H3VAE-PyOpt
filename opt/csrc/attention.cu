@@ -2,13 +2,21 @@
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
-// Unmasked H3 attention for contiguous FP16 [3,4,1797,32,64] QKV.
+// Unmasked H3 attention for contiguous FP16 [3,batch,1797,32,64] QKV.
 // The reverse traversal, 128-key groups and order of the lane-local sums
 // are part of the numerical contract with PyTorch 2.11 flash SDPA.
 namespace {
 
 constexpr int Warps = 4;
-constexpr int Length = 1797, Width = 2048, Plane = Length * Width * 4;
+constexpr int Length = 1797, Width = 2048;
+
+__device__ __forceinline__ int tile_batch() {
+#ifdef H3_FP16_ATTENTION
+    return gridDim.z;
+#else
+    return 4;
+#endif
+}
 
 __device__ __forceinline__ float exp2_ftz(float x) {
     float r;
@@ -66,6 +74,26 @@ __device__ __forceinline__ unsigned pack_half(float a, float b) {
     return z;
 }
 
+#ifdef H3_FP16_ATTENTION
+// Match H3's nan_to_num(0) after rounding to half. Handle overflow as well
+// as nonfinite FP32 inputs, and leave finite values (including -0) untouched.
+__device__ __forceinline__ unsigned finite_half(unsigned bits) {
+    unsigned magnitude = bits & 0x7fff;
+    if (magnitude > 0x7c00)
+        return 0;
+    return magnitude == 0x7c00 ? bits - 1 : bits;
+}
+
+__device__ __forceinline__ unsigned pack_output(float a, float b) {
+    unsigned bits = pack_half(a, b);
+    return finite_half(bits & 0xffff) | (finite_half(bits >> 16) << 16);
+}
+#else
+__device__ __forceinline__ unsigned pack_output(float a, float b) {
+    return pack_half(a, b);
+}
+#endif
+
 __device__ __forceinline__ void stage_tile(half* s, const half* x) {
     int t = threadIdx.x;
 #pragma unroll
@@ -120,7 +148,7 @@ __device__ __forceinline__ void key_tile(half* k, half* v, const half* x, int it
     if (Keys > 16) {
         wait();
         if (it > 0)
-            stage_tile(k, x + Plane + (it - 1) * 128 * Width);
+            stage_tile(k, x + tile_batch() * Length * Width + (it - 1) * 128 * Width);
     }
     if (Fragments == 1 && t / 32 != 0)
         return;
@@ -190,7 +218,8 @@ __device__ __forceinline__ void query_tile(const half* input, half* y, half* sm,
     int r0 = bi * 128;
     // The projection writes rows in ascending batch order. Start from
     // the most recently written batch to reuse its K/V tiles in L2.
-    int base = h * 64 + (3 - blockIdx.z) * Length * Width;
+    const int Plane = tile_batch() * Length * Width;
+    int base = h * 64 + (tile_batch() - 1 - blockIdx.z) * Length * Width;
     auto x = input + base;
     y += base;
 
@@ -242,7 +271,7 @@ __device__ __forceinline__ void query_tile(const half* input, half* y, half* sm,
 #pragma unroll
                 for (int i = 0; i < 8; ++i)
                     *reinterpret_cast<unsigned*>(y + row * Width + i * 8 + 2 * (l % 4)) =
-                        pack_half(o[m][i][r * 2] * z, o[m][i][r * 2 + 1] * z);
+                        pack_output(o[m][i][r * 2] * z, o[m][i][r * 2 + 1] * z);
             }
         }
     }
@@ -260,8 +289,13 @@ __global__ void attention_1797(const half* __restrict__ qkv, half* __restrict__ 
 }
 }  // namespace
 
+#ifdef H3_FP16_ATTENTION
+cudaError_t launch_h3_fp16_attention(const void* qkv, void* output, int batch, cudaStream_t stream) {
+#else
 cudaError_t launch_h3_attention(const void* qkv, void* output, cudaStream_t stream) {
-    attention_1797<<<dim3(15 * 32, 1, 4), 128, 0, stream>>>(static_cast<const half*>(qkv),
-                                                            static_cast<half*>(output));
+    constexpr int batch = 4;
+#endif
+    attention_1797<<<dim3(15 * 32, 1, batch), 128, 0, stream>>>(
+        static_cast<const half*>(qkv), static_cast<half*>(output));
     return cudaGetLastError();
 }
