@@ -6,7 +6,24 @@
 cudaError_t launch_h3_qkv(void*, const void*, void*, const void*, const void*,
                           const void*, const void*, void*, cudaStream_t);
 
+cudaError_t launch_h3_attention(const void*, void*, cudaStream_t);
+
 namespace {
+at::Tensor attention(const at::Tensor& qkv) {
+    TORCH_CHECK(qkv.is_cuda() && qkv.scalar_type() == at::kHalf &&
+                qkv.sizes() == at::IntArrayRef({3, 4, 1797, 32, 64}) &&
+                qkv.is_contiguous() && !qkv.is_neg() &&
+                reinterpret_cast<uintptr_t>(qkv.data_ptr()) % 16 == 0,
+                "H3 attention requires aligned contiguous CUDA FP16 [3,4,1797,32,64]");
+    const c10::cuda::CUDAGuard guard(qkv.device());
+    const auto* props = at::cuda::getCurrentDeviceProperties();
+    TORCH_CHECK(props->major == 12 && props->minor == 0, "H3 attention requires SM120");
+    auto out = at::empty({4, 1797, 32, 64}, qkv.options());
+    C10_CUDA_CHECK(launch_h3_attention(qkv.data_ptr(), out.data_ptr(),
+                                      c10::cuda::getCurrentCUDAStream()));
+    return out;
+}
+
 at::Tensor qkv(const at::Tensor& x, const at::Tensor& scales, const at::Tensor& w,
                const at::Tensor& gain, const at::Tensor& bias,
                const at::Tensor& cosine, const at::Tensor& sine) {
@@ -37,9 +54,11 @@ at::Tensor qkv(const at::Tensor& x, const at::Tensor& scales, const at::Tensor& 
 }  // namespace
 
 TORCH_LIBRARY_FRAGMENT(h3vae_cutlass, m) {
+    m.def("attention(Tensor qkv) -> Tensor");
     m.def("qkv(Tensor x, Tensor scales, Tensor w, Tensor gain, Tensor bias, "
           "Tensor cosine, Tensor sine) -> Tensor");
 }
 TORCH_LIBRARY_IMPL(h3vae_cutlass, CUDA, m) {
+    m.impl("attention", &attention);
     m.impl("qkv", &qkv);
 }

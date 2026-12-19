@@ -1,5 +1,9 @@
 # SM120 INT8 attention and FFN pipeline
 
+The [native attention and FFN tail update](int8_attention.md) covers the
+current implementation and measurements. The initial results below document
+the earlier build at `d75d44b`.
+
 ## How to run it
 
 This is a decoder-only experiment for the H3 36-block video VAE on Linux.
@@ -36,8 +40,8 @@ Explicit unsupported hardware, loader settings and build errors fail early.
   reproduces the original four-value local sums and reduction order, applies
   Q/K RMS normalization and rotates 48 channels in registers. V only needs
   dequantization. No new weight copy or checkpoint conversion is required.
-- Run PyTorch SDPA. Combine FP16 `nan_to_num(0)` and row quantization in a
-  Triton kernel. Preserve the FP16 denominator and quotient rounding and use
+- Use specialized CUDA attention for full four-tile batches. Combine
+  FP16 `nan_to_num(0)` and row quantization in a Triton kernel. Preserve the FP16 denominator and quotient rounding and use
   one FP32 reciprocal per row.
 - Split the FFN's 7188 rows into 3712 and 3476. Finish the up projection,
   SwiGLU, INT8 quantization and down projection for one section at a time.
@@ -45,7 +49,10 @@ Explicit unsupported hardware, loader settings and build errors fail early.
   directly to its final output slice. The original INT8 weights, activation
   scale format and FFN projection kernels remain in use.
 
-## Measurements on 2026-12-19
+## Initial measurements on 2026-12-19
+
+These measurements used PyTorch SDPA inside the native path. Check out
+`d75d44b` to reproduce them with the commands below.
 
 Compared with the fused INT8 path from `95a5ac2`. Both independently loaded
 runtimes used the settings above and `fast_load=true`. The workload was the

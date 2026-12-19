@@ -20,9 +20,12 @@ def _build(kernel, name):
     from torch.utils.cpp_extension import load
 
     src = Path(__file__).resolve().parent / "csrc"
+    sources = [str(src / f"{kernel}.{ext}") for ext in ("cpp", "cu")]
+    if kernel == "qkv":
+        sources.append(str(src / "attention.cu"))
     load(
         name=name,
-        sources=[str(src / f"{kernel}.{ext}") for ext in ("cpp", "cu")],
+        sources=sources,
         extra_include_paths=[str(include)],
         extra_cuda_cflags=["-O3", "-arch=sm_120a"],
         is_python_module=False,
@@ -53,5 +56,9 @@ def load_cutlass_qkv():
         @torch.library.register_fake("h3vae_cutlass::qkv")
         def fake(x, scales, w, gain, bias, cosine, sine):
             return bias.new_empty((3, 4, 1797, 32, 64))
+
+        @torch.library.register_fake("h3vae_cutlass::attention")
+        def fake_attention(qkv):
+            return qkv.new_empty((4, 1797, 32, 64))
 
         _qkv_loaded = True

@@ -1,10 +1,10 @@
-"""Compare two independent FP16 or fused INT8 H3 decoders on one GPU."""
+"""Compare H3 decode paths on one GPU, optionally isolating INT8 attention."""
 
 import argparse
 import json
 import statistics
 import time
-from contextlib import nullcontext
+from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
 
@@ -31,12 +31,28 @@ def main():
     parser.add_argument(
         "--int8", action="store_true", help="Compare the INT8 QKV pipeline at batch 4"
     )
+    parser.add_argument(
+        "--attention",
+        action="store_true",
+        help="Compare PyTorch SDPA to native attention in the same CUTLASS INT8 decoder",
+    )
+    parser.add_argument(
+        "--legacy-ffn",
+        action="store_true",
+        help="Also restore the original FFN-up launch plan for the SDPA baseline",
+    )
     args = parser.parse_args()
+    if args.legacy_ffn and not args.attention:
+        parser.error("--legacy-ffn requires --attention")
+    if args.attention and not args.int8:
+        parser.error("--attention requires --int8")
     if args.int8 and args.tile_batch != 4:
         parser.error("--int8 requires --tile-batch 4")
     models = {}
     baseline = "int8" if args.int8 else "triton"
-    for name in (baseline, "cutlass"):
+    if args.attention:
+        baseline = "sdpa"
+    for name in ("cutlass",) if args.attention else (baseline, "cutlass"):
         native = name == "cutlass"
         model = H3VAEPyOptRuntime(
             compile_encoder=False,
@@ -67,6 +83,8 @@ def main():
             if count != 36 or model.cutlass_ffn != native:
                 raise RuntimeError(f"Unexpected fused FFN configuration, count {count}")
         models[name] = model
+    if args.attention:
+        models[baseline] = models["cutlass"]
     v = torch.load(args.latent, map_location="cpu", weights_only=True).cuda().float()
     if v.ndim != 5 or v.shape[:2] != (1, 24):
         raise ValueError("Expected raw H3 BCTHW latent")
@@ -86,7 +104,21 @@ def main():
         "cutlass": [],
     }
     op_name = "qkv" if args.int8 else "project"
+    if args.attention:
+        op_name = "attention"
+        report["legacy_ffn_baseline"] = args.legacy_ffn
     op = getattr(torch.ops.h3vae_cutlass, op_name)
+
+    def sdpa(qkv):
+        nonlocal sdpa_calls
+        sdpa_calls += 1
+        q, k, v = qkv.transpose(2, 3).unbind()
+        return torch.nn.functional.scaled_dot_product_attention(q, k, v).transpose(1, 2)
+
+    def legacy_tiles(size):
+        nonlocal legacy_calls
+        legacy_calls += 1
+        yield 0, size, 128, 64, 64, 4
 
     def counted(*args):
         nonlocal calls
@@ -99,12 +131,20 @@ def main():
         torch.cuda.reset_peak_memory_stats()
         mem = torch.cuda.memory_allocated()
         calls = 0
-        check = (
-            patch.object(torch.ops.h3vae_cutlass, op_name, counted)
-            if i < 2
-            else nullcontext()
-        )
-        with check:
+        sdpa_calls = legacy_calls = 0
+        with ExitStack() as stack:
+            if args.attention and key == "A":
+                stack.enter_context(
+                    patch.object(torch.ops.h3vae_cutlass, op_name, sdpa)
+                )
+                if args.legacy_ffn:
+                    stack.enter_context(
+                        patch("opt.int8_cutlass._up_tiles", legacy_tiles)
+                    )
+            elif i < 2:
+                stack.enter_context(
+                    patch.object(torch.ops.h3vae_cutlass, op_name, counted)
+                )
             start = time.perf_counter()
             y = models[name].decode(z)
             torch.cuda.synchronize()
@@ -113,6 +153,16 @@ def main():
             if bool(calls) != (key == "P"):
                 raise RuntimeError(f"Unexpected native calls for {name}: {calls}")
             report["warmup_native_calls"][name] = calls
+        if args.attention:
+            if key == "A":
+                if not sdpa_calls or legacy_calls != (
+                    2 * sdpa_calls if args.legacy_ffn else 0
+                ):
+                    raise RuntimeError("Unexpected SDPA or FFN-up baseline call count")
+                report["sdpa_calls"] = sdpa_calls
+                report["legacy_ffn_calls"] = legacy_calls
+            elif i == 1 and calls != report["sdpa_calls"]:
+                raise RuntimeError("Mismatched native and SDPA attention call counts")
         peak = torch.cuda.max_memory_allocated() - mem
         if i == 0:
             ref = y

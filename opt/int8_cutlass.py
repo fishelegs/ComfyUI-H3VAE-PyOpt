@@ -16,6 +16,17 @@ _CHUNK = 3712
 _PER_BLOCK = 16
 
 
+def _up_tiles(size):
+    """Return row offset, count, BM, BN, BK and pipeline stages for FFN-up."""
+    # 7188 = 3712 + 3456 + 20. Avoid padding the final 20 rows to 128
+    # for both halves of the 16384-column gate and up projection.
+    full = size // 128 * 128
+    if full:
+        yield 0, full, 128, 64, 64, 3
+    if size > full:
+        yield full, size - full, 32, 128, 128, 3
+
+
 def _ffn(q, scales, up, up_scales, up_bias, down, down_scales, down_bias):
     """Finish each group of rows before reusing the same scratch tensors."""
     validate_prequantized(q, scales, up, up_scales, up_bias)
@@ -28,26 +39,27 @@ def _ffn(q, scales, up, up_scales, up_bias, down, down_scales, down_bias):
     producer = _kernels()[0]
     for start in range(0, _ROWS, _CHUNK):
         size = min(_CHUNK, _ROWS - start)
-        grid = ((size + 127) // 128 * 128,)
-        producer[grid](
-            q[start:],
-            up,
-            scales[start:],
-            up_scales,
-            up_bias,
-            act,
-            size,
-            8192,
-            2048,
-            128,
-            64,
-            64,
-            True,
-            1,
-            num_warps=4,
-            num_stages=4,
-            enable_fp_fusion=False,
-        )
+        for offset, count, bm, bn, bk, stages in _up_tiles(size):
+            grid = ((count + bm - 1) // bm * (8192 // bn),)
+            producer[grid](
+                q[start + offset :],
+                up,
+                scales[start + offset :],
+                up_scales,
+                up_bias,
+                act[offset:],
+                count,
+                8192,
+                2048,
+                bm,
+                bn,
+                bk,
+                True,
+                1,
+                num_warps=4,
+                num_stages=stages,
+                enable_fp_fusion=False,
+            )
         _quantizer()[(size,)](
             act, hidden, hidden_scales, 8192, num_warps=8, enable_fp_fusion=False
         )
@@ -84,9 +96,8 @@ def _block(h, prev, gate, cos, sin, weights):
     _validate_residual_qkv(h, prev, gate, norm, qw, qs, qb)
     q, scales, _ = _produce_norm1(h, prev, gate, norm)
     qkv = torch.ops.h3vae_cutlass.qkv(q, scales, qw, qs, qb, cos, sin)
-    q, k, v = qkv.transpose(2, 3).unbind()
-    y = torch.nn.functional.scaled_dot_product_attention(q, k, v).transpose(1, 2)
-    del q, k, v, qkv
+    y = torch.ops.h3vae_cutlass.attention(qkv)
+    del qkv
     attn = prequantized_linear(*quantize_attention(y), proj, ps, pb).view_as(h)
     del y
     h, q, scales = residual_quant(h, attn, scale1, norm2, 1.0e-5, 8)

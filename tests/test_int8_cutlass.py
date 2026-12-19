@@ -12,6 +12,15 @@ from opt.cutlass_ffn import load_cutlass_qkv
 
 
 class Int8CutlassOptions(unittest.TestCase):
+    def test_ffn_up_plan(self):
+        from opt.int8_cutlass import _up_tiles
+
+        self.assertEqual(list(_up_tiles(3712)), [(0, 3712, 128, 64, 64, 3)])
+        self.assertEqual(
+            list(_up_tiles(3476)),
+            [(0, 3456, 128, 64, 64, 3), (3456, 20, 32, 128, 128, 3)],
+        )
+
     @torch.inference_mode()
     def test_original_graph_for_tail_and_other_shapes(self):
         from opt.int8_cutlass import CutlassDecoder
@@ -102,6 +111,72 @@ class Int8CutlassGpu(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     torch.ops.h3vae_cutlass.qkv(*args, bad, t)
         stream.synchronize()
+
+    @torch.inference_mode()
+    def test_attention_matches_flash_including_tail(self):
+        from torch.nn.attention import SDPBackend, sdpa_kernel
+
+        stream = torch.cuda.Stream()
+        with torch.cuda.stream(stream), sdpa_kernel(SDPBackend.FLASH_ATTENTION):
+            gen = torch.Generator(device="cuda").manual_seed(47)
+            qkv = torch.empty((3, 4, 1797, 32, 64), device="cuda", dtype=torch.half)
+            for scale in (1.0, 0.0, 0.125, 8.0):
+                qkv.normal_(generator=gen)
+                qkv[:2].mul_(scale)
+                if scale == 0.0:
+                    # Uniform probabilities, with all signal in the last five values.
+                    qkv[2, :, :-5].zero_()
+                q, k, v = qkv.transpose(2, 3).unbind()
+                ref = torch.nn.functional.scaled_dot_product_attention(q, k, v)
+                y = torch.ops.h3vae_cutlass.attention(qkv)
+                self.assertTrue(y.is_contiguous())
+                self.assertTrue(
+                    torch.equal(
+                        y.view(torch.int16), ref.transpose(1, 2).view(torch.int16)
+                    )
+                )
+        stream.synchronize()
+
+    @torch.inference_mode()
+    def test_attention_guards(self):
+        qkv = torch.empty((3, 4, 1797, 32, 64), device="cuda", dtype=torch.half)
+        for bad in (
+            qkv[:, :, :-1],
+            qkv.bfloat16(),
+            qkv.transpose(3, 4).contiguous().transpose(3, 4),
+            qkv.new_empty(qkv.numel() + 1)[1:].view_as(qkv),
+        ):
+            with self.assertRaises(RuntimeError):
+                torch.ops.h3vae_cutlass.attention(bad)
+
+    @torch.inference_mode()
+    def test_ffn_tail_matches_full_height_tiles(self):
+        import comfy_kitchen as ck
+
+        from opt.int8_cutlass import _ffn
+
+        gen = torch.Generator(device="cuda").manual_seed(64)
+
+        def quantized(rows, cols):
+            value = torch.randn(
+                (rows, cols), device="cuda", dtype=torch.half, generator=gen
+            )
+            return ck.quantize_int8_rowwise(value, stochastic_rounding=0)
+
+        q, scales = quantized(7188, 2048)
+        args = [q, scales.reshape(-1, 1)]
+        for rows, cols in ((16384, 2048), (2048, 8192)):
+            w, s = quantized(rows, cols)
+            bias = torch.randn(rows, device="cuda", dtype=torch.half, generator=gen)
+            args.extend((w, s.flatten() * 0.02, bias))
+        actual = _ffn(*args)
+        with patch(
+            "opt.int8_cutlass._up_tiles",
+            lambda size: [(0, size, 128, 64, 64, 4)],
+        ):
+            ref = _ffn(*args)
+        self.assertTrue(torch.isfinite(ref).all())
+        self.assertTrue(torch.equal(actual.view(torch.int16), ref.view(torch.int16)))
 
     @torch.inference_mode()
     def test_quantization(self):
