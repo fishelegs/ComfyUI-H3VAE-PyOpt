@@ -279,6 +279,15 @@ def _load_weights(core, weights_path: str):
         logger.info("[H3VAE-PyOpt] ignored non-model buffer keys: %s", sorted(unexpected))
 
 
+def _configure_decoder_tiles(core, tile_size, compact):
+    """Opt in to a smaller minimum overlap on standard H3 decoder tiles."""
+    if compact:
+        if tile_size != 256 or core.vae_ratio != 16 or core.decoder_tile_overlap_min != 64:
+            raise ValueError("compact_decode requires H3 tile 256, ratio 16 and overlap 64")
+        core.decoder_tile_overlap_min = 48
+    core.decoder_tile_size = tile_size
+
+
 def _finish_rgb(dec, std, mean, out=None):
     """Separate FP32 mul/add like the reference, with one destination."""
     # A non-scalar FP32 std promotes FP16 pixels before multiplication.
@@ -302,7 +311,8 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                  qk_rows: int = 8, encoder_staged_batch: int = 4,
                  log_calls: bool = True, encoder_tile_size: int = 0,
                  fast_linear: bool = False, int8_decode: bool = False,
-                 int8_encode: bool = False, decode_fusions: bool = False):
+                 int8_encode: bool = False, decode_fusions: bool = False,
+                 compact_decode: bool = False):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
@@ -345,6 +355,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         core, cfg = _load_klvae_core(model_code_dir)
         if encoder_tile_size and encoder_tile_size <= core.tile_overlap_min:
             raise ValueError("encoder_tile_size must exceed encoder tile overlap")
+        _configure_decoder_tiles(core, int(decoder_tile_size), compact_decode)
         _load_weights(core, weights_path)
         core.to(device=device, dtype=dtype)
         self.core = core
@@ -390,7 +401,6 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             new_dec = torch.compile(new_dec, mode=DECODER_COMPILE_MODE, dynamic=False)
         core.decoder = new_dec
         self.tile_batch = int(tile_batch)
-        core.decoder_tile_size = int(decoder_tile_size)
         core.stack_tiling = False
         if int(tile_batch) == 0 or int(tile_batch) > 1:
             self._install_batched_tiles(core, int(tile_batch))

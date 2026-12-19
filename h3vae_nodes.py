@@ -115,6 +115,10 @@ class H3VAEPyOptLoader:
                                "source config)."}),
                 "weights_path": ("STRING", {"default": "",
                     "tooltip": "Direct path override for the VAE safetensors."}),
+                "compact_decode": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental. Reduces minimum overlap from 64 to 48 pixels "
+                               "for 256px decoder tiles. Changes RGB and may show seams. "
+                               "For 672x672 use tile_batch=3 (9 tiles instead of 16)."}),
             },
         }
 
@@ -134,7 +138,8 @@ class H3VAEPyOptLoader:
              cudnn_benchmark, warmup, warmup_frames, warmup_width,
              warmup_height, log_calls, model_code_dir=DEFAULT_MODEL_CODE_DIR,
              weights_path="", encoder_tile_size=0, fast_linear=False,
-             int8_decode=False, int8_encode=False, decode_fusions=False):
+             int8_decode=False, int8_encode=False, decode_fusions=False,
+             compact_decode=False):
         if bool(fast_linear) and bool(int8_decode):
             raise ValueError(
                 "int8_decode and fast_linear are mutually exclusive; choose one"
@@ -142,7 +147,8 @@ class H3VAEPyOptLoader:
         key = (vae_name, weights_path, dtype, int(decoder_tile_size),
                int(encoder_tile_size), int(tile_batch), bool(compile_decoder), bool(compile_encoder),
                int(encoder_staged_batch), model_code_dir, bool(log_calls),
-               bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions))
+               bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions),
+               bool(compact_decode))
         vae = _VAE_CACHE.get(key)
         if vae is None:
             weights = _resolve_weights(vae_name, weights_path)
@@ -163,6 +169,7 @@ class H3VAEPyOptLoader:
                 int8_decode=bool(int8_decode),
                 int8_encode=bool(int8_encode),
                 decode_fusions=bool(decode_fusions),
+                compact_decode=bool(compact_decode),
                 log_calls=bool(log_calls),
             )
             vae = build_comfy_vae(runtime)

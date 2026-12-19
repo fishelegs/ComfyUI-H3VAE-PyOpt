@@ -112,6 +112,7 @@ The latest encoder scheduling and INT8 FFN-up/SwiGLU optimizations are enabled a
 ### Minimal workflows
 
 - [Fused INT8 decode](examples/minimal_h3vae_pyopt_int8_fused_prompt.json) / [Fused FP16 decode](examples/minimal_h3vae_pyopt_fp16_fused_prompt.json).
+- [Compact INT8 decode for 672 × 672](examples/minimal_h3vae_pyopt_int8_compact_prompt.json) uses 9 tiles instead of 16. It changes RGB. See [timings and quality differences](docs/compact_decode.md).
 - [INT8 image encode→decode](examples/minimal_h3vae_pyopt_int8_roundtrip_prompt.json): upload a 256×256 image, then replace the example filename and model paths.
 - [Default FP16 decode](examples/minimal_h3vae_pyopt_prompt.json).
 
@@ -328,6 +329,7 @@ Encoder 的最新调度与 INT8 FFN-up/SwiGLU 优化只在 **SM120** 自动启�
 ### 最小工作流
 
 - [INT8 融合 decode](examples/minimal_h3vae_pyopt_int8_fused_prompt.json) / [FP16 融合 decode](examples/minimal_h3vae_pyopt_fp16_fused_prompt.json)。
+- [672 × 672 单卡快速解码](examples/minimal_h3vae_pyopt_int8_compact_prompt.json)采用 9 块代替 16 块。输出会变化，详见[耗时与画质差异](docs/compact_decode.md)。
 - [INT8 图片 encode→decode](examples/minimal_h3vae_pyopt_int8_roundtrip_prompt.json)：先上传 256×256 图片，再替换示例文件名和模型路径。
 - [默认 FP16 decode](examples/minimal_h3vae_pyopt_prompt.json)。
 
