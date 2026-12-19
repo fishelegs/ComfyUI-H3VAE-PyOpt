@@ -1,6 +1,6 @@
 # Single-GPU VAE with original spatial overlap
 
-Measured 2026-12-19 against `d886239`. Keep `compact_decode=false` and
+Measured 2026-12-19 against `a2356ec`. Keep `compact_decode=false` and
 `decoder_tile_size=256`. These improvements apply automatically on SM120
 in the measured paths. INT8 and decode fusions remain opt-in. FP16 remains
 the default. See [compact decoding](compact_decode.md) for the separate

@@ -1,5 +1,5 @@
 {
-  "base": "95a5ac2",
+  "base": "507694d",
   "date": "2026-12-19",
   "input": "H3 seed 42, 243 frames at 672x672, FP16 channels_last_3d, tile 256, compact off",
   "measurement": "synchronized wall time in seconds, A fused INT8, P cutlass_int8, one separate warmup each, FP32 RGB bits checked vs first warmup",

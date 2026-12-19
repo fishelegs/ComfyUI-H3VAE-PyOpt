@@ -22,7 +22,7 @@ trigger recompilation.
 ## Single-GPU measurements, 2026-12-19
 
 One real seed-42 H3 latent [1,24,72,42,42] decoded to 243 frames at 672 × 672.
-PyOpt 0.2.0 on base `5d78fd6` with this change. Linux tlinux 5.4, NVIDIA
+PyOpt 0.2.0 on base `64ae195` with this change. Linux tlinux 5.4, NVIDIA
 Graphics Device SM120 (73,415 MiB), driver 580.82.07, Python 3.12.15,
 PyTorch 2.11.0+cu130, CUDA 13.0, Triton 3.6.0 and comfy-kitchen 0.2.39.
 Each comparison used one GPU with both runtime instances resident. Other

@@ -22,7 +22,7 @@ Accumulation and rounding are unchanged. Other shapes retain group size 8.
 
 ## Measurements on 2026-12-19
 
-Base `4e752a6`, [environment and sample](quality_first.md). One SM120 GPU
+Base `009245d`, [environment and sample](quality_first.md). One SM120 GPU
 per test, separate GPUs for concurrent trials. [Raw timing and memory](benchmarks/load_schedule_2026-12-19.json).
 
 | Median of three fresh Linux processes per mode | Standard | Fast |

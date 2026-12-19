@@ -2,7 +2,7 @@
 
 The [native attention and FFN tail update](int8_attention.md) covers the
 current implementation and measurements. The initial results below document
-the earlier build at `d75d44b`.
+the earlier build at `9c91d4b`.
 
 ## How to run it
 
@@ -52,9 +52,9 @@ Explicit unsupported hardware, loader settings and build errors fail early.
 ## Initial measurements on 2026-12-19
 
 These measurements used PyTorch SDPA inside the native path. Check out
-`d75d44b` to reproduce them with the commands below.
+`9c91d4b` to reproduce them with the commands below.
 
-Compared with the fused INT8 path from `95a5ac2`. Both independently loaded
+Compared with the fused INT8 path from `507694d`. Both independently loaded
 runtimes used the settings above and `fast_load=true`. The workload was the
 same real seed-42 H3 latent with shape 1 × 24 × 72 × 42 × 42, normalized
 in FP32 and supplied in FP16 channels-last 3D format. Output was 243 frames

@@ -55,7 +55,7 @@ give different results.
 
 ## Measurements on 2026-12-19
 
-Base `4aa6e72`, [environment and input](quality_first.md). Each comparison ran
+Base `17a6a6f`, [environment and input](quality_first.md). Each comparison ran
 on one SM120 GPU (driver name NVIDIA Graphics Device, 73,415 MiB, driver
 580.82.07). Concurrent jobs used different cards. Linux tlinux 5.4, Python
 3.12.15, PyTorch 2.11.0+cu130, Triton 3.6.0, comfy-kitchen 0.2.39 installed.

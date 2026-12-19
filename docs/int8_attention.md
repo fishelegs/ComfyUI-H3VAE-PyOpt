@@ -43,7 +43,7 @@ shows median synchronized wall time for the entire VAE decode. Loading,
 compilation, file I/O and output checks are excluded. Encoding was untimed.
 
 The benchmark uses one loaded model. A restores the PyTorch SDPA call and
-the four-stage, 128-row FFN-up launches from `d75d44b`. P uses the current
+the four-stage, 128-row FFN-up launches from `9c91d4b`. P uses the current
 implementation. The two paths called SDPA or native attention 1960 times per
 decode. A also exercised the legacy FFN schedule 3920 times.
 

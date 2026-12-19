@@ -1,5 +1,5 @@
 {
-  "base": "4aa6e72",
+  "base": "17a6a6f",
   "date": "2026-12-19",
   "input": "seed 42, 243 frames, 672x672, FP16 normalized channels_last_3d, tile 256, compact off",
   "seconds": "synchronized wall clock, A Triton, P CUTLASS, four timed calls per implementation in each run",

@@ -1,6 +1,6 @@
 {
   "date": "2026-12-19",
-  "base": "d75d44b",
+  "base": "9c91d4b",
   "system": "Single SM120 per run, 73415 MiB, driver 580.82.07, torch 2.11.0+cu130, triton 3.6.0, CUTLASS 4.5.0, comfy-kitchen 0.2.39",
   "input": "H3 seed 42, 243 frames at 672x672, FP16 channels_last_3d, tile 256, original 4x4 spatial grid",
   "measurement": "synchronized wall seconds, one warmup each, A baseline, P candidate, exact FP32 RGB bits required against first warmup",
