@@ -20,6 +20,7 @@ Inputs/outputs follow the core implementation's conventions exactly:
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 import json
 import importlib.metadata
 import logging
@@ -32,6 +33,7 @@ from pathlib import Path
 import torch
 
 logger = logging.getLogger("ComfyUI_H3VAE_PyOpt")
+_TILE_GROUP = ContextVar("h3vae_tile_group", default=None)
 
 DEFAULT_MODEL_CODE_DIR = os.environ.get("H3_VAE_MODEL_CODE_DIR", "")
 DEFAULT_WEIGHTS_FALLBACK = os.environ.get("H3_VAE_WEIGHTS_PATH", "")
@@ -129,11 +131,8 @@ def _validate_int8_decode_options(
         )
     if not check_dependencies:
         return
-    if ck_version != "0.2.34":
-        raise RuntimeError(
-            "int8_decode requires comfy-kitchen==0.2.34; "
-            f"found {ck_version or 'not installed'}"
-        )
+    from opt.ck_compat import require_int8_version
+    require_int8_version(ck_version)
     if has_quantize_api is not True or has_linear_api is not True:
         raise RuntimeError(
             "int8_decode requires comfy-kitchen quantize_int8_rowwise "
@@ -187,7 +186,7 @@ def _int8_dependency_info() -> tuple[str | None, bool, bool]:
         import comfy_kitchen as ck
     except Exception as exc:  # noqa: BLE001 - surface an explicit option error
         raise RuntimeError(
-            "int8_decode could not import comfy-kitchen 0.2.34"
+            "int8_decode could not import comfy-kitchen"
         ) from exc
     try:
         version = importlib.metadata.version("comfy-kitchen")
@@ -278,6 +277,16 @@ def _load_weights(core, weights_path: str):
             f"unexpected={sorted(bad_unexpected)[:8]}")
     if unexpected:
         logger.info("[H3VAE-PyOpt] ignored non-model buffer keys: %s", sorted(unexpected))
+
+
+def _finish_rgb(dec, std, mean, out=None):
+    """Separate FP32 mul/add like the reference, with one destination."""
+    # A non-scalar FP32 std promotes FP16 pixels before multiplication.
+    # Retain the explicit cast if a caller moved all constants to half.
+    if std.dtype != torch.float32 or dec.dtype not in (torch.float16, torch.float32):
+        dec = dec.float()
+    pixels = torch.mul(dec, std, out=out)
+    return pixels.add_(mean).clamp_(0.0, 1.0)
 
 
 class H3VAEPyOptRuntime(torch.nn.Module):
@@ -380,6 +389,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         if compile_decoder:
             new_dec = torch.compile(new_dec, mode=DECODER_COMPILE_MODE, dynamic=False)
         core.decoder = new_dec
+        self.tile_batch = int(tile_batch)
         core.decoder_tile_size = int(decoder_tile_size)
         core.stack_tiling = False
         if int(tile_batch) == 0 or int(tile_batch) > 1:
@@ -469,6 +479,10 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 core._last_tile_batch = 1
                 return original(tiles, indices, forward_fn, stack_tiling, cls_agg)
             core._last_tile_batch = current_batch
+            active = _TILE_GROUP.get()
+            if active is not None and active[0] is core:
+                from opt.tile_parallel import decode_tiles
+                return decode_tiles(tiles, indices, forward_fn, current_batch, active[1])
             outputs = []
             for start in range(0, len(indices), current_batch):
                 selected = indices[start:start + current_batch]
@@ -521,6 +535,33 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 if hasattr(self.core.decoder, "out_channels") else 3,
                 frames, h * 16, w * 16)
 
+    @torch.inference_mode()
+    def decode_distributed(self, z, *, group=None, output_buffer=None):
+        """Collective decode for one identical, resident runtime per NCCL rank.
+
+        All ranks must supply the same latent, weights and settings in lockstep.
+        No process group is created here. Each rank receives the full RGB result.
+        """
+        import torch.distributed as dist
+
+        if not dist.is_initialized() or dist.get_backend(group) != "nccl":
+            raise RuntimeError("decode_distributed requires an initialized NCCL group")
+        if self.tile_batch < 2 or self.training:
+            raise ValueError("use eval() and a fixed tile_batch >= 2")
+        if z.ndim != 5 or z.shape[:2] != (1, 24) or z.shape[2] < 7:
+            raise ValueError("expected one video [1,24,T,H,W] with T >= 7")
+        if self._device() != torch.device("cuda", torch.cuda.current_device()):
+            raise ValueError("runtime must reside on the current CUDA device")
+        from video_vae.parallel import get_parallel_state
+        if not self.core.decoder_tiling or (self.core.parallel_tiling and
+                                            get_parallel_state()["sp_size"] != 1):
+            raise ValueError("requires local decoder tiling without FL2VA parallel tiling")
+        token = _TILE_GROUP.set((self.core, group))
+        try:
+            return self.decode(z, output_buffer=output_buffer)
+        finally:
+            _TILE_GROUP.reset(token)
+
     def decode(self, z, output_buffer=None, **kwargs):
         t0 = time.monotonic()
         dev = self._device()
@@ -542,17 +583,16 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             dec = self.core.decode_base(zn, frame_num=self._frames_from_tokens(t))
 
         # raw decoder output -> float32 pixels in [0,1] (matches core _finalize_pixels)
+        direct = (output_buffer is not None and output_buffer.shape == dec.shape
+                  and output_buffer.dtype == torch.float32
+                  and output_buffer.device == dec.device and output_buffer.is_contiguous())
         if getattr(self, "decode_fusions", False):
             from opt.fp16_finalize import finalize_pixels
-            direct = (output_buffer is not None and output_buffer.shape == dec.shape
-                      and output_buffer.dtype == torch.float32
-                      and output_buffer.device == dec.device and output_buffer.is_contiguous())
             pixels = finalize_pixels(dec, self._img_std, self._img_mean,
                                      output_buffer if direct else None)
         else:
-            pixels = dec.float()
-            pixels = pixels * self._img_std + self._img_mean
-            pixels = pixels.clamp_(0.0, 1.0)
+            dst = output_buffer if direct and not torch.is_grad_enabled() else None
+            pixels = _finish_rgb(dec, self._img_std, self._img_mean, dst)
 
         if output_buffer is not None:
             if pixels is not output_buffer:

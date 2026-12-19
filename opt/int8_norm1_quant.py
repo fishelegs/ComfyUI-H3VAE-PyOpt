@@ -23,7 +23,6 @@ _WIDTH = 2048
 _B4_SHAPE = (4, 1797, 2048)
 _FFN_WARPS = 8
 _NORM_WARPS = 16
-_CK_VERSION = "0.2.34"
 
 block0_rms_fp16 = _BLOCK0_HELPER.rms_fp16_x2_w16
 
@@ -83,18 +82,16 @@ def supports_norm1_quant(device):
 
 @lru_cache(maxsize=1)
 def _validate_ck_dependency():
+    from .ck_compat import require_int8_version
     try:
         version = importlib.metadata.version("comfy-kitchen")
-    except importlib.metadata.PackageNotFoundError as exc:
-        raise RuntimeError("norm1 fusion requires comfy-kitchen==0.2.34") from exc
-    if version != _CK_VERSION:
-        raise RuntimeError(
-            f"norm1 fusion requires comfy-kitchen=={_CK_VERSION}; found {version}"
-        )
+    except importlib.metadata.PackageNotFoundError:
+        version = None
+    require_int8_version(version)
     try:
         import comfy_kitchen as ck
     except Exception as exc:
-        raise RuntimeError("norm1 fusion could not import comfy-kitchen 0.2.34") from exc
+        raise RuntimeError("norm1 fusion could not import comfy-kitchen") from exc
     if not callable(getattr(ck, "quantize_int8_rowwise", None)) or not callable(
         getattr(ck, "int8_linear", None)
     ):

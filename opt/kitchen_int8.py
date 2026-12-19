@@ -48,7 +48,7 @@ def _require_int8_api() -> None:
         import comfy_kitchen as ck
     except ImportError as exc:
         raise RuntimeError(
-            "kitchen INT8 experiment requires comfy-kitchen 0.2.34"
+            "kitchen INT8 experiment requires comfy-kitchen"
         ) from exc
     if not callable(getattr(ck, "quantize_int8_rowwise", None)):
         raise RuntimeError(
@@ -156,8 +156,9 @@ class KitchenInt8Linear(nn.Module):
         require_cuda: bool = False,
     ):
         super().__init__()
-        _require_int8_api() if quantize_fn is None else None
-        source = _validate_source_linear(original, require_cuda=require_cuda)
+        # quantize_static_weight validates the source and CK API once. Repeating
+        # the finite checks here synchronizes the GPU for every weight and bias.
+        source = original
         qweight, weight_scale = quantize_static_weight(
             source,
             quantize_fn=quantize_fn,

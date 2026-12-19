@@ -102,7 +102,7 @@ class H3VAEPyOptLoader:
                                "Changes rounding; larger batches need validation on your GPU."}),
                 "int8_decode": ("BOOLEAN", {"default": False,
                     "tooltip": "Experimental CUDA FP16 decoder-only INT8 FFN path via "
-                               "comfy-kitchen==0.2.34. Strict opt-in: requires SM80+; "
+                               "comfy-kitchen 0.2.34 or 0.2.39. Strict opt-in: requires SM80+; "
                                "mutually exclusive with fast_linear and has no fallback."}),
                 "int8_encode": ("BOOLEAN", {"default": False,
                     "tooltip": "Experimental CUDA FP16 mixed INT8 encoder path: exactly "

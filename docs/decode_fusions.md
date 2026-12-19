@@ -20,7 +20,7 @@ Both retain FP16 encode, FP32 decoder normalization and FP32 RGB output.
 FP16 GEMM uses FP32 accumulation; rounding/reduction order can still differ.
 INT8 fuses SwiGLU/row quantization and residual/RMSNorm/row quantization,
 with static INT8 weights and FP32 scales. Its prequantized GEMM uses a
-**private comfy-kitchen 0.2.34 CUTLASS entry point**, intentionally pinned and
+**private comfy-kitchen 0.2.39 or 0.2.34 CUTLASS entry point**, intentionally pinned and
 validated separately; a missing/rejected backend fails rather than falling back.
 Attention computation, QK normalization and RoPE remain floating point.
 
@@ -32,7 +32,7 @@ or deployment-VRAM saving is claimed.
 
 Requires NVIDIA CUDA SM80+, Triton, `compile_decoder=true`, and the default
 `MINIMAX_H3_VAE_DECODER_VIT_FP32_NORM=1`. INT8 also requires exactly
-`comfy-kitchen==0.2.34`. CPU, ROCm, BF16, uncompiled decode, `fast_linear`
+`comfy-kitchen==0.2.39` or `0.2.34`. CPU, ROCm, BF16, uncompiled decode, `fast_linear`
 and `int8_encode` combinations are rejected for these profiles. The batch
 settings above are explicit user choices, not new defaults.
 

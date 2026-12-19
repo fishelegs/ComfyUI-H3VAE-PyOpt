@@ -1,6 +1,6 @@
 """Opt-in no-rotation SwiGLU + rowwise INT8 quantization.
 
-Uses the version-pinned private CK 0.2.34 CUTLASS entry point;
+Uses the version-pinned private CK CUTLASS entry point;
 unsupported inputs fail rather than silently falling back or re-quantizing.
 The original checkpoint, quantized weights and FP16 defaults are unchanged.
 """
@@ -67,11 +67,13 @@ def quantize_swiglu(x, *, num_warps=8):
 
 @lru_cache(maxsize=1)
 def require_backend():
-    if importlib.metadata.version('comfy-kitchen') != '0.2.34':
-        raise RuntimeError('experiment requires exactly comfy-kitchen==0.2.34')
+    from .ck_compat import require_int8_version
+    require_int8_version(importlib.metadata.version("comfy-kitchen"))
     from comfy_kitchen.backends import cuda
-    if not hasattr(cuda._C, 'cutlass_int8_dequant'):
-        raise RuntimeError('CK CUTLASS INT8 entry point unavailable')
+    if not (callable(getattr(getattr(cuda, "_C", None), "cutlass_int8_dequant", None))
+            and callable(getattr(cuda, "_wrap_for_dlpack", None))
+            and torch.float16 in getattr(cuda, "DTYPE_TO_CODE", {})):
+        raise RuntimeError("CK CUTLASS INT8 entry point unavailable")
     return cuda
 
 

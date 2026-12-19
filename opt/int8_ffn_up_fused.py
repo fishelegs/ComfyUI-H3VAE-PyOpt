@@ -1,4 +1,4 @@
-"""SM120 INT8 FFN-up GEMM/SwiGLU fusion preserving the CK 0.2.34 contract.
+"""SM120 INT8 FFN-up GEMM/SwiGLU fusion preserving the CK 0.2.34/0.2.39 contract.
 
 INT32 accumulation, FP32 scales/FMA bias, FP16 linear and activation rounding,
 and CK-compatible row quantization are retained. Triton compiles lazily.

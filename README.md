@@ -81,8 +81,10 @@ Alternatively, put the weights in `ComfyUI/models/vae` and select them in the Lo
 For the **INT8 decoder**, also install its pinned dependency:
 
 ```bash
-python -m pip install 'comfy-kitchen==0.2.34'
+python -m pip install 'comfy-kitchen==0.2.39'
 ```
+
+Version 0.2.34 remains supported. The optional [multi-GPU decoder](docs/distributed_decode.md) uses torchrun. Ordinary ComfyUI nodes continue to run on one GPU.
 
 This repository does not distribute model code, weights or engines. Model use is subject to the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE).
 
@@ -295,8 +297,10 @@ export H3_VAE_WEIGHTS_PATH=/path/to/minimax_h3_video_vae_fp16.safetensors
 使用 **INT8 decoder** 时，额外安装其固定版本依赖：
 
 ```bash
-python -m pip install 'comfy-kitchen==0.2.34'
+python -m pip install 'comfy-kitchen==0.2.39'
 ```
+
+仍兼容 0.2.34。可用 torchrun 启用[多卡解码](docs/distributed_decode.md)，常规 ComfyUI 节点保持单卡运行。
 
 本仓库不分发模型代码、权重或 engine。模型使用须遵守 [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE)。
 
