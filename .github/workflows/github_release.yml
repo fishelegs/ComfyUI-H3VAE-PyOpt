@@ -1,0 +1,44 @@
+name: Publish GitHub release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  github-release:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_commit.message, '[github-release] v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: github-release
+    steps:
+      - name: Release the tested main commit with its changelog entry
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
+        run: |
+          set -euo pipefail
+          # Never check out or execute code from the triggering run.
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$REVISION"
+          for file in pyproject.toml CHANGELOG.md; do
+            gh api -H "Accept: application/vnd.github.raw+json" \
+              "repos/$GH_REPO/contents/$file?ref=$REVISION" > "$file"
+          done
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "${MESSAGE%%$'\n'*}" = "[github-release] v$version"
+          awk -v v="$version" '/^## / { selected = ($2 == v); next } selected' CHANGELOG.md > notes.md
+          grep -q '[[:alnum:]]' notes.md
+          gh release create "v$version" --target "$REVISION" \
+            --title "ComfyUI-H3VAE-PyOpt v$version" --notes-file notes.md
