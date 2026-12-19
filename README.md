@@ -86,6 +86,8 @@ python -m pip install 'comfy-kitchen==0.2.39'
 
 See [faster loading and fused FP16 decoding](docs/load_schedule.md) for the optional `fast_load` setting and measured single-GPU performance.
 
+On SM120, an optional [CUDA/CUTLASS FP16 FFN kernel](docs/cutlass_ffn.md) reduced warm decode latency at tile batches 2 and 4. It requires a native compiler and external CUTLASS headers. Leave `cutlass_ffn` off for batch 8 or INT8.
+
 Version 0.2.34 remains supported. The optional [multi-GPU decoder](docs/distributed_decode.md) uses torchrun. Ordinary ComfyUI nodes continue to run on one GPU.
 
 This repository does not distribute model code, weights or engines. Model use is subject to the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE).
@@ -304,6 +306,8 @@ python -m pip install 'comfy-kitchen==0.2.39'
 ```
 
 可选的 `fast_load` 能缩短模型加载时间，会改变 CPU 随机数消耗，默认关闭。详见[快速加载与单卡 FP16 解码测试](docs/load_schedule.md)。
+
+SM120 单卡可选用 [CUDA/CUTLASS FP16 融合内核](docs/cutlass_ffn.md)，实测在每批 2 或 4 个分块时降低了预热后的解码耗时。首次使用需要本地编译和外部 CUTLASS 头文件。每批 8 块或使用 INT8 时，建议保持 `cutlass_ffn` 关闭。
 
 仍兼容 0.2.34。可用 torchrun 启用[多卡解码](docs/distributed_decode.md)，常规 ComfyUI 节点保持单卡运行。
 

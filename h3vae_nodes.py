@@ -122,6 +122,10 @@ class H3VAEPyOptLoader:
                 "fast_load": ("BOOLEAN", {"default": False,
                     "tooltip": "Skip most CPU parameter initialization for CUDA H3 "
                                "FP16/FP32 safetensors. Changes CPU RNG consumption."}),
+                "cutlass_ffn": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental SM120 FP16 FFN kernel. Requires decode_fusions, "
+                               "int8_decode off, H3_CUTLASS_INCLUDE, nvcc and Ninja. "
+                               "First use compiles a native extension."}),
             },
         }
 
@@ -142,7 +146,7 @@ class H3VAEPyOptLoader:
              warmup_height, log_calls, model_code_dir=DEFAULT_MODEL_CODE_DIR,
              weights_path="", encoder_tile_size=0, fast_linear=False,
              int8_decode=False, int8_encode=False, decode_fusions=False,
-             compact_decode=False, fast_load=False):
+             compact_decode=False, fast_load=False, cutlass_ffn=False):
         if bool(fast_linear) and bool(int8_decode):
             raise ValueError(
                 "int8_decode and fast_linear are mutually exclusive; choose one"
@@ -151,7 +155,7 @@ class H3VAEPyOptLoader:
                int(encoder_tile_size), int(tile_batch), bool(compile_decoder), bool(compile_encoder),
                int(encoder_staged_batch), model_code_dir, bool(log_calls),
                bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions),
-               bool(compact_decode), bool(fast_load))
+               bool(compact_decode), bool(fast_load), bool(cutlass_ffn))
         vae = _VAE_CACHE.get(key)
         if vae is None:
             weights = _resolve_weights(vae_name, weights_path)
@@ -174,6 +178,7 @@ class H3VAEPyOptLoader:
                 decode_fusions=bool(decode_fusions),
                 compact_decode=bool(compact_decode),
                 fast_load=bool(fast_load),
+                cutlass_ffn=bool(cutlass_ffn),
                 log_calls=bool(log_calls),
             )
             vae = build_comfy_vae(runtime)

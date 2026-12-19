@@ -336,10 +336,13 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                  log_calls: bool = True, encoder_tile_size: int = 0,
                  fast_linear: bool = False, int8_decode: bool = False,
                  int8_encode: bool = False, decode_fusions: bool = False,
-                 compact_decode: bool = False, fast_load: bool = False):
+                 compact_decode: bool = False, fast_load: bool = False,
+                 cutlass_ffn: bool = False):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
+        if cutlass_ffn and (not decode_fusions or int8_decode):
+            raise ValueError("cutlass_ffn requires decode_fusions=true and int8_decode=false")
         _validate_decode_fusions_options(
             enabled=bool(decode_fusions), device=device, dtype=dtype,
             fast_linear=bool(fast_linear), compile_decoder=bool(compile_decoder),
@@ -372,6 +375,12 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             raise ValueError("encoder_tile_size must be 0 (auto) or a positive multiple of 16")
         if int(tile_batch) < 0:
             raise ValueError("tile_batch must be non-negative")
+        if cutlass_ffn:
+            if torch.cuda.get_device_capability(device) != (12, 0):
+                raise RuntimeError("cutlass_ffn requires NVIDIA SM120")
+            from opt.cutlass_ffn import load_cutlass
+            load_cutlass()
+
         (clone_with_qk_fusion, fused_suffix, next_fused_prefix, replace_selected,
          encode_staged, enable_decoder_attention_in_graph) = _import_opt_modules()
         self._encode_staged = encode_staged
@@ -423,7 +432,8 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                     new_dec = clone_norm1_quant_decoder(new_dec, enabled=True)
             else:
                 from opt.fp16_swiglu_gemm import clone_fp16_decoder
-                new_dec = clone_fp16_decoder(new_dec, (128, 64, 64, 4, 2))
+                new_dec = clone_fp16_decoder(new_dec, (128, 64, 64, 4, 2),
+                                             cutlass_ffn=cutlass_ffn)
         if compile_decoder:
             new_dec = torch.compile(new_dec, mode=DECODER_COMPILE_MODE, dynamic=False)
         core.decoder = new_dec
@@ -465,6 +475,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         self.int8_decode = int8_decode
         self.int8_encode = int8_encode
         self.decode_fusions = bool(decode_fusions)
+        self.cutlass_ffn = bool(cutlass_ffn)
         self.int8_encoder_metadata = int8_encoder_metadata
 
         # ---------------- normalization constants ----------------
@@ -486,10 +497,10 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         logger.info(
             "[H3VAE-PyOpt] runtime ready: decoder_tile=%d encoder_tile=%s "
             "tile_batch=%d compile_dec=%s compile_enc=%s staged_batch=%d "
-            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s sdpa=%s",
+            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s sdpa=%s",
             core.decoder_tile_size, self.encoder_tile_size or "auto", tile_batch, compile_decoder,
             compile_encoder, self.encoder_staged_batch,
-            self.fast_linear, self.int8_decode, self.int8_encode, self.decode_fusions,
+            self.fast_linear, self.int8_decode, self.int8_encode, self.decode_fusions, self.cutlass_ffn,
             os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto"))
 
     # ------------------------------------------------------------------
@@ -610,14 +621,19 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         zn = z * self.latents_std + self.latents_mean
 
         t = zn.shape[2]
-        if t == 1:
-            dec = self.core.decode(zn)[:, :, -1:, :, :]
-        else:
-            if t < 7:
-                # too few tokens for one temporal chunk: pad an extra chunk
-                pad = 7 - t
-                zn = torch.cat([zn, zn[:, :, -1:, :, :].repeat(1, 1, pad, 1, 1)], dim=2)
-            dec = self.core.decode_base(zn, frame_num=self._frames_from_tokens(t))
+        backend = nullcontext()
+        if getattr(self, "decode_fusions", False) and not self.int8_decode:
+            from opt.fp16_swiglu_gemm import projection_backend
+            backend = projection_backend(cutlass=getattr(self, "cutlass_ffn", False))
+        with backend:
+            if t == 1:
+                dec = self.core.decode(zn)[:, :, -1:, :, :]
+            else:
+                if t < 7:
+                    # too few tokens for one temporal chunk: pad an extra chunk
+                    pad = 7 - t
+                    zn = torch.cat([zn, zn[:, :, -1:, :, :].repeat(1, 1, pad, 1, 1)], dim=2)
+                dec = self.core.decode_base(zn, frame_num=self._frames_from_tokens(t))
 
         # raw decoder output -> float32 pixels in [0,1] (matches core _finalize_pixels)
         direct = (output_buffer is not None and output_buffer.shape == dec.shape
