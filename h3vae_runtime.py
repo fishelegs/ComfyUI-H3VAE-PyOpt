@@ -341,6 +341,9 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
+        if fast_load and (torch.device(device).type != "cuda"
+                          or not str(weights_path).endswith(".safetensors")):
+            raise ValueError("fast_load requires CUDA and a safetensors checkpoint")
         if cutlass_int8:
             if not (decode_fusions and int8_decode and int(tile_batch) == 4
                     and int(decoder_tile_size) == 256 and qk_rows == 8):
@@ -400,9 +403,6 @@ class H3VAEPyOptRuntime(torch.nn.Module):
          encode_staged, enable_decoder_attention_in_graph) = _import_opt_modules()
         self._encode_staged = encode_staged
 
-        if fast_load and (torch.device(device).type != "cuda"
-                          or not str(weights_path).endswith(".safetensors")):
-            raise ValueError("fast_load requires CUDA and a safetensors checkpoint")
         core, cfg = _load_klvae_core(model_code_dir, fast_load=fast_load)
         if encoder_tile_size and encoder_tile_size <= core.tile_overlap_min:
             raise ValueError("encoder_tile_size must exceed encoder tile overlap")

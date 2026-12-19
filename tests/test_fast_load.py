@@ -55,8 +55,14 @@ class FastLoadTests(unittest.TestCase):
         self.assertIs(
             inspect.signature(H3VAEPyOptRuntime).parameters["fast_load"].default, False
         )
-        with self.assertRaisesRegex(ValueError, "safetensors"):
-            H3VAEPyOptRuntime(weights_path=self.path, fast_load=True)
+        with patch("h3vae_runtime._import_opt_modules") as load_kernels:
+            with self.assertRaisesRegex(ValueError, "safetensors"):
+                H3VAEPyOptRuntime(weights_path=self.path, fast_load=True)
+            with self.assertRaisesRegex(ValueError, "CUDA"):
+                H3VAEPyOptRuntime(
+                    weights_path="weights.safetensors", device="cpu", fast_load=True
+                )
+            load_kernels.assert_not_called()
 
     def test_fp16_launch_profile(self):
         config = (128, 64, 64, 4, 2)
