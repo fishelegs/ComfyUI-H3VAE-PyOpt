@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 492" width="1024" height="492" role="img">
+<title>Single-GPU VAE latency · 672 × 672   /   243 frames   /   Median seconds</title>
+<rect width="1024" height="492" rx="18" fill="#f6f8fc"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="26" y="38" font-size="25" font-weight="700" text-anchor="start" fill="#132a44">Single-GPU VAE latency</text>
+<text x="996" y="37" font-size="18" font-weight="400" text-anchor="end" fill="#496382">672 × 672   /   243 frames   /   Median seconds</text>
+<text x="26" y="79" font-size="17" font-weight="700" text-anchor="start" fill="#496382">Version</text>
+<text x="137" y="79" font-size="17" font-weight="700" text-anchor="start" fill="#496382">Profile</text>
+<text x="377" y="79" font-size="17" font-weight="700" text-anchor="start" fill="#496382">Encode</text>
+<text x="615" y="79" font-size="17" font-weight="700" text-anchor="start" fill="#496382">Decode</text>
+<path d="M26 93H998" stroke="#cfdae7" stroke-width="1.5"/>
+<path d="M26 272H998" stroke="#cfdae7" stroke-width="1.5"/>
+<text x="26" y="125" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.1.0</text>
+<text x="137" y="125" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">FP16</text>
+<rect x="377" y="109" width="130.68" height="17" rx="3" fill="#496382"/>
+<text x="518" y="125" font-size="18" font-weight="700" text-anchor="start" fill="#496382">5.026</text>
+<rect x="615" y="109" width="295.73" height="17" rx="3" fill="#496382"/>
+<text x="921" y="125" font-size="18" font-weight="700" text-anchor="start" fill="#496382">11.374</text>
+<text x="26" y="167" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.2.0</text>
+<text x="137" y="167" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">FP16</text>
+<rect x="377" y="151" width="130.01" height="17" rx="3" fill="#496382"/>
+<text x="517" y="167" font-size="18" font-weight="700" text-anchor="start" fill="#496382">5.000</text>
+<rect x="615" y="151" width="298.36" height="17" rx="3" fill="#496382"/>
+<text x="923" y="167" font-size="18" font-weight="700" text-anchor="start" fill="#496382">11.475</text>
+<text x="26" y="209" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.2.1</text>
+<text x="137" y="209" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">FP16</text>
+<rect x="377" y="193" width="129.41" height="17" rx="3" fill="#496382"/>
+<text x="516" y="209" font-size="18" font-weight="700" text-anchor="start" fill="#496382">4.977</text>
+<rect x="615" y="193" width="298.74" height="17" rx="3" fill="#496382"/>
+<text x="924" y="209" font-size="18" font-weight="700" text-anchor="start" fill="#496382">11.490</text>
+<text x="26" y="251" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.2.1</text>
+<text x="137" y="251" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">FP16 fused + CUDA</text>
+<text x="377" y="251" font-size="18" font-weight="400" text-anchor="start" fill="#496382">—</text>
+<rect x="615" y="235" width="289.28" height="17" rx="3" fill="#496382"/>
+<text x="914" y="251" font-size="18" font-weight="700" text-anchor="start" fill="#496382">11.126</text>
+<text x="26" y="306" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.2.0</text>
+<text x="137" y="306" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">INT8</text>
+<rect x="377" y="290" width="121.05" height="17" rx="3" fill="#04926b"/>
+<text x="508" y="306" font-size="18" font-weight="700" text-anchor="start" fill="#04926b">4.656</text>
+<rect x="615" y="290" width="216.01" height="17" rx="3" fill="#04926b"/>
+<text x="841" y="306" font-size="18" font-weight="700" text-anchor="start" fill="#04926b">8.308</text>
+<text x="26" y="348" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.2.1</text>
+<text x="137" y="348" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">INT8</text>
+<rect x="377" y="332" width="88.93" height="17" rx="3" fill="#04926b"/>
+<text x="476" y="348" font-size="18" font-weight="700" text-anchor="start" fill="#04926b">3.421</text>
+<rect x="615" y="332" width="216.39" height="17" rx="3" fill="#04926b"/>
+<text x="841" y="348" font-size="18" font-weight="700" text-anchor="start" fill="#04926b">8.323</text>
+<text x="26" y="390" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.2.1</text>
+<text x="137" y="390" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">INT8 + fusions</text>
+<text x="377" y="390" font-size="18" font-weight="400" text-anchor="start" fill="#496382">—</text>
+<rect x="615" y="374" width="169.01" height="17" rx="3" fill="#04926b"/>
+<text x="794" y="390" font-size="18" font-weight="700" text-anchor="start" fill="#04926b">6.501</text>
+<text x="26" y="432" font-size="19" font-weight="700" text-anchor="start" fill="#132a44">v0.2.1</text>
+<text x="137" y="432" font-size="19" font-weight="400" text-anchor="start" fill="#132a44">INT8 fused + CUDA</text>
+<text x="377" y="432" font-size="18" font-weight="400" text-anchor="start" fill="#496382">—</text>
+<rect x="615" y="416" width="160.41" height="17" rx="3" fill="#04926b"/>
+<text x="785" y="432" font-size="18" font-weight="700" text-anchor="start" fill="#04926b">6.170</text>
+<text x="26" y="470" font-size="17" font-weight="400" text-anchor="start" fill="#496382">Same scale in both columns. Shorter is faster. Dashes mark decode-only profiles.</text>
+</g>
+</svg>

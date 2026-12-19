@@ -7,7 +7,7 @@ The repository is configured for ComfyUI Registry publication.
 - Publisher ID: `fishelegs`
 - Node ID: `h3vae-pyopt`
 - Display name: `ComfyUI-H3VAE-PyOpt`
-- Version: `0.2.0`
+- Version: `0.2.1`
 
 The node ID is intentionally shorter than the GitHub repository name because
 ComfyUI's Registry guidance recommends not including `ComfyUI` in
@@ -43,6 +43,16 @@ Settings
 The workflow at `.github/workflows/publish_action.yml` references the secret
 as `${{ secrets.REGISTRY_ACCESS_TOKEN }}`. It is intentionally
 `workflow_dispatch`-only so publishing requires an explicit manual action.
+
+## GitHub release
+
+To request a GitHub release, use a main-branch merge commit whose first
+line is exactly `[github-release] v0.2.1`, replacing the version for future
+releases. The release workflow waits for the main push CI run to succeed.
+It checks the main commit and package version, then uses the matching
+changelog entry as release notes. Ordinary merges do not request a release.
+
+The Comfy Registry workflow is separate and still requires manual dispatch.
 
 ## Publish with GitHub Actions
 

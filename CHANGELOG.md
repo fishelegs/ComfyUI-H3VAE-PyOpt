@@ -7,39 +7,39 @@ Versioning for release tags.
 
 ## Unreleased
 
-### Changed
+## 0.2.1 - 2026-12-20
 
-- Fuse INT8 FFN-up GEMM/SwiGLU on SM120 in the opt-in decoder fusion profile.
-  Paired full decode: 6.640 → 6.509 s (−1.98%); independent width: −1.96%.
-  With matched normalization schedules, 8 videos / 992 frames retain exact
-  RGB. Independent recompilation may choose different norm reduction orders.
-  See `docs/decoder_int8_ffn_2026-10-03.md`; FP16 defaults and INT8 loss remain.
-- Optimize the existing opt-in INT8 encoder with a larger output-channel tile
-  and bounded absmax/contiguous quantization, without changing the eight-layer
-  quantization scope, scales, rounding, padding, or default precision.
-- Same-session SM120 full-video encode timing: previous INT8 12.545 s →
-  optimized INT8 10.121 s (−19.32%); FP16 control 11.931 s. See
-  `docs/encoder_int8_optimization_2026-10-02.md` for quality and scope.
-- Eight-video/992-frame validation preserves previous INT8 latents and decoded
-  RGB exactly on the tested inputs; GPU edge cases and Comfy offload/reload
-  checks pass. Existing INT8 versus FP16 quality loss remains.
+### Highlights
 
-### Added
+- Keep the default FP16 loader and original tile overlap. Existing workflows
+  can keep their standard ComfyUI VAE Encode and VAE Decode nodes.
+- Add optional FP16 and INT8 decoder fusions, an optimized INT8 encoder and
+  SM120 CUDA/CUTLASS kernels for SwiGLU, QKV, RMSNorm, RoPE and attention.
+- In a paired 672 × 672, 243-frame SM120 test, the native INT8 decoder took
+  6.189 s versus 6.547 s for fused INT8 on the same GPU (5.48% less time).
+  Both kept the original 4 × 4 grid and produced identical RGB on this test.
+- [Compare three versions on the same input](https://github.com/fishelegs/ComfyUI-H3VAE-PyOpt/blob/v0.2.1/docs/version_benchmarks.md)
+  with separate FP16, INT8, encode and decode results.
 
-- Opt-in `decode_fusions` on the existing Loader and runtime, preserving all
-  previous defaults: FP16 GEMM/SwiGLU fusion with FP32 accumulation, or INT8
-  activation/norm fusion plus QKV and attention-output quantization (144 linears).
-- Exact FP32 pixel finalization fusion, explicit unsupported-configuration guards,
-  cache-key separation, and FP16/INT8 minimal API workflows.
-- Latest decode timing and 992-frame quality evidence, historical competitor /
-  v0.2.0 comparison CSV, benchmark flags, and Comfy wrapper/offload checks.
+### Other changes
 
-### Notes
+- Support comfy-kitchen 0.2.39 for INT8 decoding and retain 0.2.34 support.
+- Add optional fast loading for compatible CUDA safetensors checkpoints.
+  Invalid fast-load configurations now fail before importing Triton.
+- Add a standalone multi-GPU decoder using torchrun. The ordinary ComfyUI
+  loader still runs on one GPU.
+- Add optional compact decoding for 256-pixel tiles. Smaller overlap can
+  reduce tile count, but changes the RGB output and may affect seams.
 
-- Measured batch settings: FP16 8, INT8 4; not automatically selected or universal
-  recommendations. Fusions currently require FP16 CUDA SM80+, compiled decoder,
-  FP32 normalization, `fast_linear=false`, and `int8_encode=false`.
-- INT8 remains experimental and lossy. Other GPU models and Windows are untested.
+### Compatibility and quality
+
+- INT8 remains lossy relative to FP16. Encoder INT8 and fused decoding
+  require separate configurations. Keep both off for the default path.
+- Native kernels require a compatible compiler and external CUTLASS headers.
+  The INT8 native path was tested on Linux SM120 with PyTorch 2.11.0,
+  CUDA 13.0, Triton 3.6.0 and CUTLASS 4.5.0. Other systems may differ.
+- [Setup, examples and benchmark data](https://github.com/fishelegs/ComfyUI-H3VAE-PyOpt/tree/v0.2.1)
+  include the tested profiles. Model code and weights are supplied separately.
 
 ## 0.2.0 - 2026-09-22
 
