@@ -5,6 +5,11 @@ repository. It is evidence for those specific configurations, not a guarantee
 that every GPU, operating system, driver, tile size, or model revision behaves
 the same way.
 
+## Multi-GPU decode and comfy-kitchen 0.2.39 (2026-12-19)
+
+See [measurements and limitations](distributed_decode.md) for SM120 testing,
+including a single-GPU comparison with 0.2.34 and a ComfyUI reload check.
+
 ## Latest INT8 norm1 integration (2026-10-08)
 
 Validated on RTX PRO 5000 72GB / SM120, Linux, Python 3.12.14,

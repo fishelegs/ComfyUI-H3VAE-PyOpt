@@ -23,7 +23,6 @@ _WIDTH = 2048
 _B4_SHAPE = (4, 1797, 2048)
 _FFN_WARPS = 8
 _NORM_WARPS = 16
-_CK_VERSION = "0.2.34"
 
 block0_rms_fp16 = _BLOCK0_HELPER.rms_fp16_x2_w16
 
@@ -83,18 +82,16 @@ def supports_norm1_quant(device):
 
 @lru_cache(maxsize=1)
 def _validate_ck_dependency():
+    from .ck_compat import require_int8_version
     try:
         version = importlib.metadata.version("comfy-kitchen")
-    except importlib.metadata.PackageNotFoundError as exc:
-        raise RuntimeError("norm1 fusion requires comfy-kitchen==0.2.34") from exc
-    if version != _CK_VERSION:
-        raise RuntimeError(
-            f"norm1 fusion requires comfy-kitchen=={_CK_VERSION}; found {version}"
-        )
+    except importlib.metadata.PackageNotFoundError:
+        version = None
+    require_int8_version(version)
     try:
         import comfy_kitchen as ck
     except Exception as exc:
-        raise RuntimeError("norm1 fusion could not import comfy-kitchen 0.2.34") from exc
+        raise RuntimeError("norm1 fusion could not import comfy-kitchen") from exc
     if not callable(getattr(ck, "quantize_int8_rowwise", None)) or not callable(
         getattr(ck, "int8_linear", None)
     ):
@@ -123,8 +120,7 @@ def _produce_norm1(h, o, g, w, *, debug=False):
     return q, scale, (norm if debug else None)
 
 
-def residual_qkv_impl(h, o, g, w, qw, ws, bias):
-    """In-place H producer followed by the existing CK-compatible QKV GEMM."""
+def _validate_residual_qkv(h, o, g, w, qw, ws, bias):
     tensors = (h, o, g, w, qw, ws) + (() if bias is None else (bias,))
     if (h.shape != _B4_SHAPE or o.shape != h.shape or g.shape != (_WIDTH,) or
             w.shape != (_WIDTH,) or qw.shape != (6144, _WIDTH) or ws.shape != (6144,) or
@@ -145,6 +141,10 @@ def residual_qkv_impl(h, o, g, w, qw, ws, bias):
     if h.data_ptr() == o.data_ptr():
         raise ValueError("residual H and FFN output must have distinct storage")
 
+
+def residual_qkv_impl(h, o, g, w, qw, ws, bias):
+    """In-place H producer followed by the existing CK-compatible QKV GEMM."""
+    _validate_residual_qkv(h, o, g, w, qw, ws, bias)
     q, scale, _ = _produce_norm1(h, o, g, w)
     return prequantized_linear(q, scale, qw, ws, bias).reshape(4, 1797, 6144)
 

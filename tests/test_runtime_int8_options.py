@@ -76,6 +76,14 @@ class RuntimeInt8OptionsCpuTest(unittest.TestCase):
                 **self._supported(has_quantize_api=False)
             )
 
+    def test_ck_039_and_original_only(self):
+        from opt.ck_compat import require_int8_version
+        for version in ("0.2.34", "0.2.39"):
+            _validate_int8_decode_options(**self._supported(ck_version=version))
+        for version in (None, "0.2.38", "0.2.40"):
+            with self.assertRaisesRegex(RuntimeError, "0.2.39"):
+                require_int8_version(version)
+
     def test_runtime_argument_defaults_off(self):
         parameter = inspect.signature(H3VAEPyOptRuntime).parameters["int8_decode"]
         self.assertIs(parameter.default, False)

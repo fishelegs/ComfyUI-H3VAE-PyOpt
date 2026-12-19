@@ -1,6 +1,6 @@
 """Opt-in residual + FP32 RMS statistics + INT8 row quantization.
 
-CUDA FP16 inference only; version-pinned CK 0.2.34 GEMM and
+CUDA FP16 inference only; version-pinned CK 0.2.34/0.2.39 GEMM and
 quantized weights. Changed fusion boundaries require end-to-end quality tests.
 """
 from functools import lru_cache

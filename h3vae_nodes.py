@@ -102,7 +102,7 @@ class H3VAEPyOptLoader:
                                "Changes rounding; larger batches need validation on your GPU."}),
                 "int8_decode": ("BOOLEAN", {"default": False,
                     "tooltip": "Experimental CUDA FP16 decoder-only INT8 FFN path via "
-                               "comfy-kitchen==0.2.34. Strict opt-in: requires SM80+; "
+                               "comfy-kitchen 0.2.34 or 0.2.39. Strict opt-in: requires SM80+; "
                                "mutually exclusive with fast_linear and has no fallback."}),
                 "int8_encode": ("BOOLEAN", {"default": False,
                     "tooltip": "Experimental CUDA FP16 mixed INT8 encoder path: exactly "
@@ -115,6 +115,22 @@ class H3VAEPyOptLoader:
                                "source config)."}),
                 "weights_path": ("STRING", {"default": "",
                     "tooltip": "Direct path override for the VAE safetensors."}),
+                "compact_decode": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental. Reduces minimum overlap from 64 to 48 pixels "
+                               "for 256px decoder tiles. Changes RGB and may show seams. "
+                               "For 672x672 use tile_batch=3 (9 tiles instead of 16)."}),
+                "fast_load": ("BOOLEAN", {"default": False,
+                    "tooltip": "Skip most CPU parameter initialization for CUDA H3 "
+                               "FP16/FP32 safetensors. Changes CPU RNG consumption."}),
+                "cutlass_ffn": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental SM120 FP16 FFN kernel. Requires decode_fusions, "
+                               "int8_decode off, H3_CUTLASS_INCLUDE, nvcc and Ninja. "
+                               "First use compiles a native extension."}),
+                "cutlass_int8": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental SM120 INT8 QKV/RoPE fusion for four 256px tiles. "
+                               "Requires int8_decode, decode_fusions, Torch 2.11.0 + CUDA 13.0, "
+                               "Triton 3.6.0, H3_CUTLASS_INCLUDE, nvcc and Ninja. "
+                               "Partial batches keep standard INT8."}),
             },
         }
 
@@ -134,7 +150,8 @@ class H3VAEPyOptLoader:
              cudnn_benchmark, warmup, warmup_frames, warmup_width,
              warmup_height, log_calls, model_code_dir=DEFAULT_MODEL_CODE_DIR,
              weights_path="", encoder_tile_size=0, fast_linear=False,
-             int8_decode=False, int8_encode=False, decode_fusions=False):
+             int8_decode=False, int8_encode=False, decode_fusions=False,
+             compact_decode=False, fast_load=False, cutlass_ffn=False, cutlass_int8=False):
         if bool(fast_linear) and bool(int8_decode):
             raise ValueError(
                 "int8_decode and fast_linear are mutually exclusive; choose one"
@@ -142,7 +159,8 @@ class H3VAEPyOptLoader:
         key = (vae_name, weights_path, dtype, int(decoder_tile_size),
                int(encoder_tile_size), int(tile_batch), bool(compile_decoder), bool(compile_encoder),
                int(encoder_staged_batch), model_code_dir, bool(log_calls),
-               bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions))
+               bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions),
+               bool(compact_decode), bool(fast_load), bool(cutlass_ffn), bool(cutlass_int8))
         vae = _VAE_CACHE.get(key)
         if vae is None:
             weights = _resolve_weights(vae_name, weights_path)
@@ -163,6 +181,10 @@ class H3VAEPyOptLoader:
                 int8_decode=bool(int8_decode),
                 int8_encode=bool(int8_encode),
                 decode_fusions=bool(decode_fusions),
+                compact_decode=bool(compact_decode),
+                fast_load=bool(fast_load),
+                cutlass_ffn=bool(cutlass_ffn),
+                cutlass_int8=bool(cutlass_int8),
                 log_calls=bool(log_calls),
             )
             vae = build_comfy_vae(runtime)

@@ -4,6 +4,8 @@ Opt-in **mixed-precision** inference with real INT8 arithmetic on selected
 encoder convolutions and decoder FFNs. Both options default to `false`.
 This is not a fully quantized VAE and is not lossless.
 
+For the optional SM120 batch 4 CUDA/CUTLASS kernel, see [INT8 attention and FFN results](int8_cutlass.md).
+
 ## Scope and requirements
 
 This document's original 72-linear results describe v0.2.0 and
@@ -11,7 +13,7 @@ This document's original 72-linear results describe v0.2.0 and
 decoder quantization to **144 linears** (72 FFN, 36 QKV, 36 attention output),
 fuses activation/norm quantization, and requires `int8_encode=false`.
 It retains FP32 scales and uses a separately validated, private CUTLASS entry
-point pinned to comfy-kitchen 0.2.34, without requantizing already quantized
+point validated with comfy-kitchen 0.2.39 and 0.2.34, without requantizing already quantized
 activations. No silent fallback is allowed. See [decode fusions](decode_fusions.md)
 for its different performance/quality results, batch setting and limitations.
 
@@ -33,8 +35,8 @@ The original floating-point weights are not comprehensively removed, so
 this implementation does not claim model-size or VRAM savings.
 
 Requires NVIDIA CUDA SM80+ and FP16 runtime inputs. The decoder additionally
-requires exactly `comfy-kitchen==0.2.34`. Only the hardware/software below has
-been measured; CPU/ROCm are rejected and Windows is unvalidated. Unsupported
+requires comfy-kitchen 0.2.39 or 0.2.34. See the [0.2.39 measurements](distributed_decode.md).
+CPU/ROCm are rejected and Windows is unvalidated. Unsupported
 configurations fail explicitly without silently labeling an FP16 fallback
 as INT8. `fast_linear` and `int8_decode` are mutually exclusive.
 
@@ -303,7 +305,7 @@ Install the ordinary project requirements in ComfyUI's Python environment,
 then the optional decoder dependency:
 
 ```bash
-python -m pip install 'comfy-kitchen==0.2.34'
+python -m pip install 'comfy-kitchen==0.2.39'
 ```
 
 In `H3VAEPyOptLoader`, set `dtype=fp16`, `fast_linear=false` and choose

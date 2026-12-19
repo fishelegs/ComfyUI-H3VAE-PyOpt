@@ -1,0 +1,285 @@
+{
+  "base": "507694d",
+  "date": "2026-12-19",
+  "input": "H3 seed 42, 243 frames at 672x672, FP16 channels_last_3d, tile 256, compact off",
+  "measurement": "synchronized wall time in seconds, A fused INT8, P cutlass_int8, one separate warmup each, FP32 RGB bits checked vs first warmup",
+  "timed_runs": [
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 4,
+      "order": "PAAPAPPA",
+      "warmup_native_calls": {
+        "int8": 0,
+        "cutlass": 1960
+      },
+      "peak_extra_bytes": {
+        "cutlass": 1981613568,
+        "int8": 1981613568
+      },
+      "int8": [
+        6.421276874141768,
+        6.438036892097443,
+        6.455153392860666,
+        6.45882410206832
+      ],
+      "cutlass": [
+        6.191718652145937,
+        6.233077520970255,
+        6.239752826048061,
+        6.245729328133166
+      ],
+      "speedup": 1.0337020488729955
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 4,
+      "order": "APPAPAAP",
+      "warmup_native_calls": {
+        "int8": 0,
+        "cutlass": 1960
+      },
+      "peak_extra_bytes": {
+        "int8": 1981613568,
+        "cutlass": 1981613568
+      },
+      "int8": [
+        6.526312849018723,
+        6.551288291113451,
+        6.556304147001356,
+        6.558562709018588
+      ],
+      "cutlass": [
+        6.320811444893479,
+        6.329505190020427,
+        6.338428545976058,
+        6.339170929044485
+      ],
+      "speedup": 1.0347064257897887
+    }
+  ],
+  "extension_load_seconds": [
+    7.826125859981403,
+    0.12800649600103498
+  ],
+  "additional_checks": [
+    {
+      "seed": 101,
+      "latent": [
+        1,
+        24,
+        37,
+        42,
+        42
+      ],
+      "rgb": [
+        1,
+        3,
+        124,
+        672,
+        672
+      ],
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "seed": 511,
+      "latent": [
+        1,
+        24,
+        12,
+        24,
+        24
+      ],
+      "rgb": [
+        1,
+        3,
+        39,
+        384,
+        384
+      ],
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "seed": 512,
+      "latent": [
+        1,
+        24,
+        12,
+        25,
+        34
+      ],
+      "rgb": [
+        1,
+        3,
+        39,
+        400,
+        544
+      ],
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "seed": 112,
+      "latent": [
+        1,
+        24,
+        7,
+        36,
+        36
+      ],
+      "rgb": [
+        1,
+        3,
+        22,
+        576,
+        576
+      ],
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "seed": 113,
+      "latent": [
+        1,
+        24,
+        12,
+        20,
+        40
+      ],
+      "rgb": [
+        1,
+        3,
+        39,
+        320,
+        640
+      ],
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "seed": 103,
+      "latent": [
+        1,
+        24,
+        7,
+        16,
+        16
+      ],
+      "rgb": [
+        1,
+        3,
+        22,
+        256,
+        256
+      ],
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "seed": 104,
+      "latent": [
+        1,
+        24,
+        7,
+        16,
+        25
+      ],
+      "rgb": [
+        1,
+        3,
+        22,
+        256,
+        400
+      ],
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "input": "reencoded H3 output",
+      "latent": [
+        1,
+        24,
+        12,
+        32,
+        32
+      ],
+      "rgb": [
+        1,
+        3,
+        39,
+        512,
+        512
+      ],
+      "native_calls": 140,
+      "bitwise_equal": true,
+      "max_abs": 0
+    },
+    {
+      "input": "synthetic",
+      "latent": [
+        1,
+        24,
+        12,
+        30,
+        54
+      ],
+      "rgb": [
+        1,
+        3,
+        39,
+        480,
+        864
+      ],
+      "native_calls": 210,
+      "bitwise_equal": true,
+      "max_abs": 0
+    }
+  ],
+  "comfy_offload_reload_max_abs": 0,
+  "screening_only": {
+    "graphs": {
+      "order": "ABBAABBA",
+      "A": [
+        6.176957065006718,
+        6.211586406920105,
+        6.223047937033698,
+        6.234534007962793
+      ],
+      "B": [
+        6.174294931115583,
+        6.184067792026326,
+        6.209870747989044,
+        6.216318322811276
+      ],
+      "note": "A no capture, B CUDA Graph replay, single model before the partial-batch dispatch fix"
+    },
+    "int8_weight_copy": {
+      "A": [
+        6.500713814049959,
+        6.491637396859005,
+        6.5365509709808975,
+        6.581708225887269
+      ],
+      "P": [
+        6.333471843972802,
+        6.285494413925335,
+        6.331855004886165,
+        6.356715373927727
+      ]
+    },
+    "int8_weight_copy_note": "seconds, A standard fused INT8, P prototype with an extra reordered weight cache, PAAPAPPA"
+  }
+}

@@ -81,8 +81,16 @@ Alternatively, put the weights in `ComfyUI/models/vae` and select them in the Lo
 For the **INT8 decoder**, also install its pinned dependency:
 
 ```bash
-python -m pip install 'comfy-kitchen==0.2.34'
+python -m pip install 'comfy-kitchen==0.2.39'
 ```
+
+See [faster loading and fused FP16 decoding](docs/load_schedule.md) for the optional `fast_load` setting and measured single-GPU performance.
+
+On SM120, an optional [CUDA/CUTLASS FP16 FFN kernel](docs/cutlass_ffn.md) reduced warm decode latency at tile batches 2 and 4. It requires a native compiler and external CUTLASS headers. Leave `cutlass_ffn` off for batch 8 or INT8.
+
+For the fused INT8 profile at batch 4, see the separate [SM120 INT8 attention and FFN pipeline](docs/int8_cutlass.md). Enable `cutlass_int8` only with `int8_decode` and `decode_fusions`. INT8 retains its precision trade-off.
+
+Version 0.2.34 remains supported. The optional [multi-GPU decoder](docs/distributed_decode.md) uses torchrun. Ordinary ComfyUI nodes continue to run on one GPU.
 
 This repository does not distribute model code, weights or engines. Model use is subject to the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE).
 
@@ -110,6 +118,7 @@ The latest encoder scheduling and INT8 FFN-up/SwiGLU optimizations are enabled a
 ### Minimal workflows
 
 - [Fused INT8 decode](examples/minimal_h3vae_pyopt_int8_fused_prompt.json) / [Fused FP16 decode](examples/minimal_h3vae_pyopt_fp16_fused_prompt.json).
+- [Compact INT8 decode for 672 × 672](examples/minimal_h3vae_pyopt_int8_compact_prompt.json) uses 9 tiles instead of 16. It changes RGB. See [timings and quality differences](docs/compact_decode.md).
 - [INT8 image encode→decode](examples/minimal_h3vae_pyopt_int8_roundtrip_prompt.json): upload a 256×256 image, then replace the example filename and model paths.
 - [Default FP16 decode](examples/minimal_h3vae_pyopt_prompt.json).
 
@@ -295,8 +304,16 @@ export H3_VAE_WEIGHTS_PATH=/path/to/minimax_h3_video_vae_fp16.safetensors
 使用 **INT8 decoder** 时，额外安装其固定版本依赖：
 
 ```bash
-python -m pip install 'comfy-kitchen==0.2.34'
+python -m pip install 'comfy-kitchen==0.2.39'
 ```
+
+可选的 `fast_load` 能缩短模型加载时间，会改变 CPU 随机数消耗，默认关闭。详见[快速加载与单卡 FP16 解码测试](docs/load_schedule.md)。
+
+SM120 单卡可选用 [CUDA/CUTLASS FP16 融合内核](docs/cutlass_ffn.md)，实测在每批 2 或 4 个分块时降低了预热后的解码耗时。首次使用需要本地编译和外部 CUTLASS 头文件。每批 8 块或使用 INT8 时，建议保持 `cutlass_ffn` 关闭。
+
+每批 4 块的融合 INT8 模式可另选 [SM120 INT8 注意力与 FFN 优化](docs/int8_cutlass.md)。使用 `cutlass_int8` 时需要同时开启 `int8_decode` 和 `decode_fusions`。原有的 INT8 量化误差仍然存在。
+
+仍兼容 0.2.34。可用 torchrun 启用[多卡解码](docs/distributed_decode.md)，常规 ComfyUI 节点保持单卡运行。
 
 本仓库不分发模型代码、权重或 engine。模型使用须遵守 [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE)。
 
@@ -324,6 +341,7 @@ Encoder 的最新调度与 INT8 FFN-up/SwiGLU 优化只在 **SM120** 自动启�
 ### 最小工作流
 
 - [INT8 融合 decode](examples/minimal_h3vae_pyopt_int8_fused_prompt.json) / [FP16 融合 decode](examples/minimal_h3vae_pyopt_fp16_fused_prompt.json)。
+- [672 × 672 单卡快速解码](examples/minimal_h3vae_pyopt_int8_compact_prompt.json)采用 9 块代替 16 块。输出会变化，详见[耗时与画质差异](docs/compact_decode.md)。
 - [INT8 图片 encode→decode](examples/minimal_h3vae_pyopt_int8_roundtrip_prompt.json)：先上传 256×256 图片，再替换示例文件名和模型路径。
 - [默认 FP16 decode](examples/minimal_h3vae_pyopt_prompt.json)。
 

@@ -20,6 +20,8 @@ Inputs/outputs follow the core implementation's conventions exactly:
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
+from contextvars import ContextVar
 import json
 import importlib.metadata
 import logging
@@ -32,6 +34,7 @@ from pathlib import Path
 import torch
 
 logger = logging.getLogger("ComfyUI_H3VAE_PyOpt")
+_TILE_GROUP = ContextVar("h3vae_tile_group", default=None)
 
 DEFAULT_MODEL_CODE_DIR = os.environ.get("H3_VAE_MODEL_CODE_DIR", "")
 DEFAULT_WEIGHTS_FALLBACK = os.environ.get("H3_VAE_WEIGHTS_PATH", "")
@@ -129,11 +132,8 @@ def _validate_int8_decode_options(
         )
     if not check_dependencies:
         return
-    if ck_version != "0.2.34":
-        raise RuntimeError(
-            "int8_decode requires comfy-kitchen==0.2.34; "
-            f"found {ck_version or 'not installed'}"
-        )
+    from opt.ck_compat import require_int8_version
+    require_int8_version(ck_version)
     if has_quantize_api is not True or has_linear_api is not True:
         raise RuntimeError(
             "int8_decode requires comfy-kitchen quantize_int8_rowwise "
@@ -187,7 +187,7 @@ def _int8_dependency_info() -> tuple[str | None, bool, bool]:
         import comfy_kitchen as ck
     except Exception as exc:  # noqa: BLE001 - surface an explicit option error
         raise RuntimeError(
-            "int8_decode could not import comfy-kitchen 0.2.34"
+            "int8_decode could not import comfy-kitchen"
         ) from exc
     try:
         version = importlib.metadata.version("comfy-kitchen")
@@ -215,7 +215,22 @@ def _import_opt_modules():
             replace_selected, encode_staged, enable_decoder_attention_in_graph)
 
 
-def _load_klvae_core(model_code_dir: str):
+class _EmptyOnMeta(torch.overrides.TorchFunctionMode):
+    """Skip disposable CPU parameter storage within the H3 constructor only.
+
+    A blanket meta device also drops the nonpersistent RoPE frequencies.
+    Keep factories such as arange on their original device.
+    """
+
+    def __torch_function__(self, func, types, args=(), kwargs=None):
+        kwargs = kwargs or {}
+        if (func is torch.empty and kwargs.get("out") is None
+                and kwargs.get("device") in (None, "cpu", torch.device("cpu"))):
+            kwargs = dict(kwargs, device="meta")
+        return func(*args, **kwargs)
+
+
+def _load_klvae_core(model_code_dir: str, *, fast_load=False):
     """Build the reference AutoencoderKLLegacy (klvae) from the FL2VA bundle."""
     if not model_code_dir:
         raise ValueError("Set H3_VAE_MODEL_CODE_DIR or pass model_code_dir")
@@ -252,13 +267,14 @@ def _load_klvae_core(model_code_dir: str):
     }
     source_dir = model_code_dir / cfg["source_path"]
     source_config = AutoencoderKLLegacy.load_config(str(source_dir))
-    core, _ = AutoencoderKLLegacy.from_config(
-        source_config, return_unused_kwargs=True, **load_kwargs)
+    with _EmptyOnMeta() if fast_load else nullcontext():
+        core, _ = AutoencoderKLLegacy.from_config(
+            source_config, return_unused_kwargs=True, **load_kwargs)
     core.eval()
     return core, cfg
 
 
-def _load_weights(core, weights_path: str):
+def _load_weights(core, weights_path: str, *, assign=False):
     if not weights_path:
         raise ValueError("Set H3_VAE_WEIGHTS_PATH or select a VAE file")
     if not Path(weights_path).is_file():
@@ -269,15 +285,41 @@ def _load_weights(core, weights_path: str):
         sd = safetensors.torch.load_file(weights_path)
     else:
         sd = torch.load(weights_path, map_location="cpu", weights_only=True)
-    missing, unexpected = core.load_state_dict(sd, strict=False)
+    if assign and any(t.dtype not in (torch.float16, torch.float32) for t in sd.values()):
+        raise ValueError("fast_load requires FP16 or FP32 checkpoint tensors")
+    missing, unexpected = core.load_state_dict(sd, strict=False, assign=assign)
     allowed = {"latents_mean", "latents_std"}
     bad_unexpected = set(unexpected) - allowed
     if missing or bad_unexpected:
         raise RuntimeError(
             f"weight mismatch for {weights_path}: missing={list(missing)[:8]} "
             f"unexpected={sorted(bad_unexpected)[:8]}")
+    if assign:
+        pending = [name for pairs in (core.named_parameters(), core.named_buffers())
+                   for name, tensor in pairs if tensor.is_meta]
+        if pending:
+            raise RuntimeError(f"fast_load left uninitialized tensors: {pending[:8]}")
     if unexpected:
         logger.info("[H3VAE-PyOpt] ignored non-model buffer keys: %s", sorted(unexpected))
+
+
+def _configure_decoder_tiles(core, tile_size, compact):
+    """Opt in to a smaller minimum overlap on standard H3 decoder tiles."""
+    if compact:
+        if tile_size != 256 or core.vae_ratio != 16 or core.decoder_tile_overlap_min != 64:
+            raise ValueError("compact_decode requires H3 tile 256, ratio 16 and overlap 64")
+        core.decoder_tile_overlap_min = 48
+    core.decoder_tile_size = tile_size
+
+
+def _finish_rgb(dec, std, mean, out=None):
+    """Separate FP32 mul/add like the reference, with one destination."""
+    # A non-scalar FP32 std promotes FP16 pixels before multiplication.
+    # Retain the explicit cast if a caller moved all constants to half.
+    if std.dtype != torch.float32 or dec.dtype not in (torch.float16, torch.float32):
+        dec = dec.float()
+    pixels = torch.mul(dec, std, out=out)
+    return pixels.add_(mean).clamp_(0.0, 1.0)
 
 
 class H3VAEPyOptRuntime(torch.nn.Module):
@@ -293,10 +335,26 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                  qk_rows: int = 8, encoder_staged_batch: int = 4,
                  log_calls: bool = True, encoder_tile_size: int = 0,
                  fast_linear: bool = False, int8_decode: bool = False,
-                 int8_encode: bool = False, decode_fusions: bool = False):
+                 int8_encode: bool = False, decode_fusions: bool = False,
+                 compact_decode: bool = False, fast_load: bool = False,
+                 cutlass_ffn: bool = False, cutlass_int8: bool = False):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
+        if fast_load and (torch.device(device).type != "cuda"
+                          or not str(weights_path).endswith(".safetensors")):
+            raise ValueError("fast_load requires CUDA and a safetensors checkpoint")
+        if cutlass_int8:
+            if not (decode_fusions and int8_decode and int(tile_batch) == 4
+                    and int(decoder_tile_size) == 256 and qk_rows == 8):
+                raise ValueError(
+                    "cutlass_int8 requires decode_fusions, int8_decode, tile_batch=4, "
+                    "decoder_tile_size=256 and qk_rows=8"
+                )
+            if os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto").lower() != "auto":
+                raise ValueError("cutlass_int8 requires the auto SDPA backend")
+        if cutlass_ffn and (not decode_fusions or int8_decode):
+            raise ValueError("cutlass_ffn requires decode_fusions=true and int8_decode=false")
         _validate_decode_fusions_options(
             enabled=bool(decode_fusions), device=device, dtype=dtype,
             fast_linear=bool(fast_linear), compile_decoder=bool(compile_decoder),
@@ -329,14 +387,27 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             raise ValueError("encoder_tile_size must be 0 (auto) or a positive multiple of 16")
         if int(tile_batch) < 0:
             raise ValueError("tile_batch must be non-negative")
+        if cutlass_int8:
+            from opt.int8_norm1_quant import supports_norm1_quant
+            if not supports_norm1_quant(device):
+                raise RuntimeError("cutlass_int8 requires SM120, PyTorch 2.11.0, CUDA 13.0 and Triton 3.6.0")
+            from opt.cutlass_ffn import load_cutlass_qkv
+            load_cutlass_qkv()
+        if cutlass_ffn:
+            if torch.cuda.get_device_capability(device) != (12, 0):
+                raise RuntimeError("cutlass_ffn requires NVIDIA SM120")
+            from opt.cutlass_ffn import load_cutlass
+            load_cutlass()
+
         (clone_with_qk_fusion, fused_suffix, next_fused_prefix, replace_selected,
          encode_staged, enable_decoder_attention_in_graph) = _import_opt_modules()
         self._encode_staged = encode_staged
 
-        core, cfg = _load_klvae_core(model_code_dir)
+        core, cfg = _load_klvae_core(model_code_dir, fast_load=fast_load)
         if encoder_tile_size and encoder_tile_size <= core.tile_overlap_min:
             raise ValueError("encoder_tile_size must exceed encoder tile overlap")
-        _load_weights(core, weights_path)
+        _configure_decoder_tiles(core, int(decoder_tile_size), compact_decode)
+        _load_weights(core, weights_path, assign=fast_load)
         core.to(device=device, dtype=dtype)
         self.core = core
         self.config = cfg
@@ -376,11 +447,15 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                     new_dec = clone_norm1_quant_decoder(new_dec, enabled=True)
             else:
                 from opt.fp16_swiglu_gemm import clone_fp16_decoder
-                new_dec = clone_fp16_decoder(new_dec, (128, 64, 64, 4, 2))
-        if compile_decoder:
+                new_dec = clone_fp16_decoder(new_dec, (128, 64, 64, 4, 2),
+                                             cutlass_ffn=cutlass_ffn)
+        if cutlass_int8:
+            from opt.int8_cutlass import CutlassDecoder
+            new_dec = CutlassDecoder(new_dec, DECODER_COMPILE_MODE)
+        elif compile_decoder:
             new_dec = torch.compile(new_dec, mode=DECODER_COMPILE_MODE, dynamic=False)
         core.decoder = new_dec
-        core.decoder_tile_size = int(decoder_tile_size)
+        self.tile_batch = int(tile_batch)
         core.stack_tiling = False
         if int(tile_batch) == 0 or int(tile_batch) > 1:
             self._install_batched_tiles(core, int(tile_batch))
@@ -418,6 +493,8 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         self.int8_decode = int8_decode
         self.int8_encode = int8_encode
         self.decode_fusions = bool(decode_fusions)
+        self.cutlass_ffn = bool(cutlass_ffn)
+        self.cutlass_int8 = bool(cutlass_int8)
         self.int8_encoder_metadata = int8_encoder_metadata
 
         # ---------------- normalization constants ----------------
@@ -439,10 +516,11 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         logger.info(
             "[H3VAE-PyOpt] runtime ready: decoder_tile=%d encoder_tile=%s "
             "tile_batch=%d compile_dec=%s compile_enc=%s staged_batch=%d "
-            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s sdpa=%s",
+            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s cutlass_int8=%s sdpa=%s",
             core.decoder_tile_size, self.encoder_tile_size or "auto", tile_batch, compile_decoder,
             compile_encoder, self.encoder_staged_batch,
-            self.fast_linear, self.int8_decode, self.int8_encode, self.decode_fusions,
+            self.fast_linear, self.int8_decode, self.int8_encode, self.decode_fusions, self.cutlass_ffn,
+            self.cutlass_int8,
             os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto"))
 
     # ------------------------------------------------------------------
@@ -469,6 +547,10 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 core._last_tile_batch = 1
                 return original(tiles, indices, forward_fn, stack_tiling, cls_agg)
             core._last_tile_batch = current_batch
+            active = _TILE_GROUP.get()
+            if active is not None and active[0] is core:
+                from opt.tile_parallel import decode_tiles
+                return decode_tiles(tiles, indices, forward_fn, current_batch, active[1])
             outputs = []
             for start in range(0, len(indices), current_batch):
                 selected = indices[start:start + current_batch]
@@ -521,6 +603,33 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 if hasattr(self.core.decoder, "out_channels") else 3,
                 frames, h * 16, w * 16)
 
+    @torch.inference_mode()
+    def decode_distributed(self, z, *, group=None, output_buffer=None):
+        """Collective decode for one identical, resident runtime per NCCL rank.
+
+        All ranks must supply the same latent, weights and settings in lockstep.
+        No process group is created here. Each rank receives the full RGB result.
+        """
+        import torch.distributed as dist
+
+        if not dist.is_initialized() or dist.get_backend(group) != "nccl":
+            raise RuntimeError("decode_distributed requires an initialized NCCL group")
+        if self.tile_batch < 2 or self.training:
+            raise ValueError("use eval() and a fixed tile_batch >= 2")
+        if z.ndim != 5 or z.shape[:2] != (1, 24) or z.shape[2] < 7:
+            raise ValueError("expected one video [1,24,T,H,W] with T >= 7")
+        if self._device() != torch.device("cuda", torch.cuda.current_device()):
+            raise ValueError("runtime must reside on the current CUDA device")
+        from video_vae.parallel import get_parallel_state
+        if not self.core.decoder_tiling or (self.core.parallel_tiling and
+                                            get_parallel_state()["sp_size"] != 1):
+            raise ValueError("requires local decoder tiling without FL2VA parallel tiling")
+        token = _TILE_GROUP.set((self.core, group))
+        try:
+            return self.decode(z, output_buffer=output_buffer)
+        finally:
+            _TILE_GROUP.reset(token)
+
     def decode(self, z, output_buffer=None, **kwargs):
         t0 = time.monotonic()
         dev = self._device()
@@ -532,27 +641,31 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         zn = z * self.latents_std + self.latents_mean
 
         t = zn.shape[2]
-        if t == 1:
-            dec = self.core.decode(zn)[:, :, -1:, :, :]
-        else:
-            if t < 7:
-                # too few tokens for one temporal chunk: pad an extra chunk
-                pad = 7 - t
-                zn = torch.cat([zn, zn[:, :, -1:, :, :].repeat(1, 1, pad, 1, 1)], dim=2)
-            dec = self.core.decode_base(zn, frame_num=self._frames_from_tokens(t))
+        backend = nullcontext()
+        if getattr(self, "decode_fusions", False) and not self.int8_decode:
+            from opt.fp16_swiglu_gemm import projection_backend
+            backend = projection_backend(cutlass=getattr(self, "cutlass_ffn", False))
+        with backend:
+            if t == 1:
+                dec = self.core.decode(zn)[:, :, -1:, :, :]
+            else:
+                if t < 7:
+                    # too few tokens for one temporal chunk: pad an extra chunk
+                    pad = 7 - t
+                    zn = torch.cat([zn, zn[:, :, -1:, :, :].repeat(1, 1, pad, 1, 1)], dim=2)
+                dec = self.core.decode_base(zn, frame_num=self._frames_from_tokens(t))
 
         # raw decoder output -> float32 pixels in [0,1] (matches core _finalize_pixels)
+        direct = (output_buffer is not None and output_buffer.shape == dec.shape
+                  and output_buffer.dtype == torch.float32
+                  and output_buffer.device == dec.device and output_buffer.is_contiguous())
         if getattr(self, "decode_fusions", False):
             from opt.fp16_finalize import finalize_pixels
-            direct = (output_buffer is not None and output_buffer.shape == dec.shape
-                      and output_buffer.dtype == torch.float32
-                      and output_buffer.device == dec.device and output_buffer.is_contiguous())
             pixels = finalize_pixels(dec, self._img_std, self._img_mean,
                                      output_buffer if direct else None)
         else:
-            pixels = dec.float()
-            pixels = pixels * self._img_std + self._img_mean
-            pixels = pixels.clamp_(0.0, 1.0)
+            dst = output_buffer if direct and not torch.is_grad_enabled() else None
+            pixels = _finish_rgb(dec, self._img_std, self._img_mean, dst)
 
         if output_buffer is not None:
             if pixels is not output_buffer:
@@ -568,6 +681,13 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         x01 = (x.float() + 1.0) * 0.5
         normed = (x01 - self._img_mean.to(x01.dtype)) / self._img_std.to(x01.dtype)
         return normed.to(self.latents_mean.dtype)
+
+    def _encode_pixels(self, x):
+        from opt.encoder_pixels import prepare_pixels, supports_pixels
+        args = (x, self._img_mean, self._img_std, self.core.clip_length)
+        if supports_pixels(*args, self.latents_mean.dtype):
+            return self._encode_moments(prepare_pixels(*args))
+        return self._encode_moments(self._normalize_pixels(x))
 
     def _encode_moments(self, normed):
         t = normed.shape[2]
@@ -617,7 +737,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             row = []
             for x_pos, width in zip(x_idx, x_len):
                 tile = x[..., y_pos:y_pos + height, x_pos:x_pos + width]
-                row.append(self._encode_moments(self._normalize_pixels(tile)))
+                row.append(self._encode_pixels(tile))
             rows.append(row)
 
         y_overlap = [overlap // core.vae_ratio for overlap in y_overlap]
@@ -653,7 +773,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         if x.shape[-2] > tile_size or x.shape[-1] > tile_size:
             moments = self._encode_spatial_tiled(x, tile_size)
         else:
-            moments = self._encode_moments(self._normalize_pixels(x))
+            moments = self._encode_pixels(x)
 
         mean = moments.float()[:, :moments.shape[1] // 2]
         latents = (mean - self.latents_mean.float()) / self.latents_std.float()

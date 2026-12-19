@@ -1,0 +1,270 @@
+{
+  "base": "17a6a6f",
+  "date": "2026-12-19",
+  "input": "seed 42, 243 frames, 672x672, FP16 normalized channels_last_3d, tile 256, compact off",
+  "seconds": "synchronized wall clock, A Triton, P CUTLASS, four timed calls per implementation in each run",
+  "warmup": "AP for each independent pair, AAP for same-model screening",
+  "rgb_check": "FP32 bitwise equality vs first warmup for every decoded frame",
+  "independent": [
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 2,
+      "order": "PAAPAPPA",
+      "peak_extra_bytes": {
+        "cutlass": 1981613568,
+        "triton": 1981613568
+      },
+      "triton": [
+        11.429802526021376,
+        11.457980068866163,
+        11.48618398187682,
+        11.497339593013749
+      ],
+      "cutlass": [
+        11.072790411068127,
+        11.16049921605736,
+        11.165386432083324,
+        11.170966742094606
+      ],
+      "speedup": 1.0276933427119739
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 2,
+      "order": "APPAPAAP",
+      "warmup_native_calls": {
+        "triton": 0,
+        "cutlass": 4032
+      },
+      "peak_extra_bytes": {
+        "triton": 1981613568,
+        "cutlass": 1981613568
+      },
+      "triton": [
+        11.633148208027706,
+        11.685785504058003,
+        11.676875626202673,
+        11.65693095815368
+      ],
+      "cutlass": [
+        11.359113191952929,
+        11.371873760828748,
+        11.367920011049137,
+        11.339936220087111
+      ],
+      "speedup": 1.0266983101548923
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 4,
+      "order": "PAAPAPPA",
+      "peak_extra_bytes": {
+        "cutlass": 1981613568,
+        "triton": 1981613568
+      },
+      "triton": [
+        11.493555501103401,
+        11.52104859193787,
+        11.556737964041531,
+        11.551709437044337
+      ],
+      "cutlass": [
+        11.141721854219213,
+        11.26157096400857,
+        11.27587660215795,
+        11.264353679027408
+      ],
+      "speedup": 1.024275735385419
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 4,
+      "order": "APPAPAAP",
+      "warmup_native_calls": {
+        "triton": 0,
+        "cutlass": 2016
+      },
+      "peak_extra_bytes": {
+        "triton": 1981613568,
+        "cutlass": 1981613568
+      },
+      "triton": [
+        11.22871284512803,
+        11.312723490875214,
+        11.310026676859707,
+        11.30609979503788
+      ],
+      "cutlass": [
+        10.96746066887863,
+        10.985803797841072,
+        11.000026545953006,
+        10.98430795990862
+      ],
+      "speedup": 1.0294042525259355
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 8,
+      "order": "PAAPAPPA",
+      "peak_extra_bytes": {
+        "cutlass": 1981613568,
+        "triton": 1981613568
+      },
+      "triton": [
+        11.006383100058883,
+        11.031251705018803,
+        11.057335135992616,
+        11.052923904033378
+      ],
+      "cutlass": [
+        11.111577541101724,
+        10.998856110032648,
+        11.011426858138293,
+        11.008288440061733
+      ],
+      "speedup": 1.0029273907486635
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 8,
+      "order": "APPAPAAP",
+      "warmup_native_calls": {
+        "triton": 0,
+        "cutlass": 1008
+      },
+      "peak_extra_bytes": {
+        "triton": 1981613568,
+        "cutlass": 1981613568
+      },
+      "triton": [
+        11.32345334906131,
+        11.384033967042342,
+        11.373964542988688,
+        11.36603287095204
+      ],
+      "cutlass": [
+        11.295049815904349,
+        11.317641568137333,
+        11.329598653130233,
+        11.296808604849502
+      ],
+      "speedup": 1.0055516380010803
+    }
+  ],
+  "same_model_screen": {
+    "2": {
+      "A": [
+        11.74282644293271,
+        11.807926106033847,
+        11.818034060997888,
+        11.822708907071501
+      ],
+      "P": [
+        11.456040718825534,
+        11.485298106912524,
+        11.516985089052469,
+        11.524747180053964
+      ]
+    },
+    "4": {
+      "A": [
+        11.574266247916967,
+        11.611871712841094,
+        11.625204094918445,
+        11.62346704583615
+      ],
+      "P": [
+        11.318715883884579,
+        11.341214685933664,
+        11.361496065044776,
+        11.373775721993297
+      ]
+    },
+    "8": {
+      "A": [
+        11.065988013055176,
+        11.112228704849258,
+        11.126260639866814,
+        11.123088982887566
+      ],
+      "P": [
+        11.042775247013196,
+        11.064489105017856,
+        11.07799874804914,
+        11.088953928090632
+      ]
+    },
+    "order": "APPAPAAP"
+  },
+  "additional_checks": [
+    {
+      "input": "512x512 H3 video re-encoded, 39 frames",
+      "tile_batch": 2,
+      "native_calls": 360,
+      "rgb_max_abs": 0
+    },
+    {
+      "input": "480x864 synthetic, 39 frames",
+      "tile_batch": 2,
+      "native_calls": 576,
+      "rgb_max_abs": 0
+    },
+    {
+      "input": "672x672 243 frames ComfyUI offload/reload",
+      "tile_batch": 2,
+      "rgb_max_abs": 0
+    }
+  ],
+  "rejected": {
+    "separate_graph_rgb_max_abs": {
+      "batch_4": 0.003718763589859009,
+      "batch_8": 0.005087614059448242
+    },
+    "int8_packed_weights_seconds": {
+      "order": "APPAPAAP",
+      "A": "Triton",
+      "P": "extra INT8 weight copy",
+      "batch": 4
+    }
+  },
+  "extension_load_seconds": {
+    "empty_cache": 7.646921993931755,
+    "fresh_process_existing_cache": 0.1293188319541514
+  }
+}

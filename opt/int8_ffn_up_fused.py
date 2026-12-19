@@ -1,4 +1,4 @@
-"""SM120 INT8 FFN-up GEMM/SwiGLU fusion preserving the CK 0.2.34 contract.
+"""SM120 INT8 FFN-up GEMM/SwiGLU fusion preserving the CK 0.2.34/0.2.39 contract.
 
 INT32 accumulation, FP32 scales/FMA bias, FP16 linear and activation rounding,
 and CK-compatible row quantization are retained. Triton compiles lazily.
@@ -51,14 +51,14 @@ def _kernels():
     def up_swiglu(Q, W, S, WS, B, ACT,
                    M: tl.constexpr, N: tl.constexpr, K: tl.constexpr,
                    BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr,
-                   HAS_BIAS: tl.constexpr):
+                   HAS_BIAS: tl.constexpr, GROUP: tl.constexpr):
         pid = tl.program_id(0)
         nm, nn = tl.cdiv(M, BM), tl.cdiv(N, BN)
-        group = pid // (8 * nn)
-        first = group * 8
-        size = tl.minimum(nm - first, 8)
-        pm = first + (pid % (8 * nn)) % size
-        pn = (pid % (8 * nn)) // size
+        group = pid // (GROUP * nn)
+        first = group * GROUP
+        size = tl.minimum(nm - first, GROUP)
+        pm = first + (pid % (GROUP * nn)) % size
+        pn = (pid % (GROUP * nn)) // size
         rows = pm * BM + tl.arange(0, BM)
         pair = tl.arange(0, 2 * BN)
         cols = pn * BN + pair // 2
@@ -121,9 +121,12 @@ def quantize_ffn_up(q, scale, weight, weight_scale, bias=None):
     qout = torch.empty((m, n), device=q.device, dtype=torch.int8)
     sout = torch.empty((m, 1), device=q.device, dtype=torch.float32)
     producer, quantizer = _kernels()
+    # On SM120 the 4 x 1797 decoder profile benefits from row-major CTAs.
+    # Leave grouped scheduling unchanged on unmeasured shapes.
+    group = 1 if m == 4 * 1797 else 8
     producer[(triton.cdiv(m, bm) * triton.cdiv(n, bn),)](
         q, weight, scale, weight_scale, bias if bias is not None else q, act,
-        m, n, k, bm, bn, bk, bias is not None,
+        m, n, k, bm, bn, bk, bias is not None, group,
         num_warps=warps, num_stages=stages, enable_fp_fusion=False)
     quantizer[(m,)](act, qout, sout, n, triton.next_power_of_2(n),
                     num_warps=8, enable_fp_fusion=False)

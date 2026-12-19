@@ -10,7 +10,7 @@ from opt.int8_swiglu_fused import prequantized_linear, quantize_swiglu, swiglu_i
 
 
 @unittest.skipUnless(os.environ.get('H3VAE_TEST_CUDA')=='1' and torch.cuda.is_available(),
-                     'set H3VAE_TEST_CUDA=1 on CUDA SM120 with CK 0.2.34')
+                     'set H3VAE_TEST_CUDA=1 on CUDA SM120 with CK 0.2.34/0.2.39')
 class FusedFFNGpuTests(unittest.TestCase):
     def setUp(self):
         if not supports_fused_ffn_up('cuda'):
@@ -21,7 +21,7 @@ class FusedFFNGpuTests(unittest.TestCase):
     def test_quantized_outputs_match_ck_with_row_tails_and_optional_bias(self):
         w=torch.randint(-31,32,(16384,2048),device='cuda',dtype=torch.int8)
         ws=torch.rand(16384,device='cuda',dtype=torch.float32)*0.02+0.001
-        for rows,bias in ((1,None),(17,True),(129,True)):
+        for rows,bias in ((1,None),(17,True),(129,True),(7188,True)):
             with self.subTest(rows=rows,bias=bias):
                 q=torch.randint(-31,32,(rows,2048),device='cuda',dtype=torch.int8)
                 scale=torch.rand(rows,1,device='cuda',dtype=torch.float32)*0.02+0.001

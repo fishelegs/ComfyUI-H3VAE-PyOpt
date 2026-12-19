@@ -4,10 +4,26 @@ No quantization, no packed checkpoint rewrite, and no FP16 accumulation.
 The first GEMM is rounded to FP16 before compiled-style FP32 SwiGLU arithmetic.
 Different GEMM reduction order can still change rounding; test full outputs.
 """
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 import copy
 import torch
 from torch import nn
+
+
+# Keep the operator seen by Inductor identical for both implementations.
+# Changing the graph can retune unrelated matmuls and alter FP32 RGB values.
+_USE_CUTLASS = ContextVar("h3vae_cutlass_ffn", default=False)
+
+
+@contextmanager
+def projection_backend(*, cutlass):
+    token = _USE_CUTLASS.set(cutlass)
+    try:
+        yield
+    finally:
+        _USE_CUTLASS.reset(token)
 
 
 @lru_cache(maxsize=1)
@@ -18,14 +34,14 @@ def kernel():
 
     @triton.jit
     def run(X,W,B,O,M:tl.constexpr,N:tl.constexpr,K:tl.constexpr,
-            BM:tl.constexpr,BN:tl.constexpr,BK:tl.constexpr,HAS_BIAS:tl.constexpr):
+            BM:tl.constexpr,BN:tl.constexpr,BK:tl.constexpr,HAS_BIAS:tl.constexpr,G:tl.constexpr):
         pid=tl.program_id(0)
         nm,nn=tl.cdiv(M,BM),tl.cdiv(N,BN)
-        group=pid//(8*nn)
-        first=group*8
-        size=tl.minimum(nm-first,8)
-        pm=first+(pid%(8*nn))%size
-        pn=(pid%(8*nn))//size
+        group=pid//(G*nn)
+        first=group*G
+        size=tl.minimum(nm-first,G)
+        pm=first+(pid%(G*nn))%size
+        pn=(pid%(G*nn))//size
         rm=pm*BM+tl.arange(0,BM)
         pair=tl.arange(0,2*BN)
         rn=pn*BN+pair//2
@@ -63,6 +79,15 @@ def validate(x,w,bias,config):
         raise ValueError('unsupported kernel configuration')
 
 
+def _launch_group(m, n, k, config, device):
+    # The B8 H3 profile has 113 row tiles. Traverse an entire column of
+    # tiles before advancing to the next group of gate/up weight rows.
+    if ((m, n, k) == (8 * 1797, 8192, 2048) and config == (128, 64, 64, 4, 2)
+            and torch.version.hip is None and torch.cuda.get_device_capability(device) == (12, 0)):
+        return 128
+    return 8
+
+
 def fused_w1_swiglu(x,w,bias=None,config=(64,64,64,4,3)):
     validate(x,w,bias,config)
     if x.device.type!='cuda' or torch.version.hip is not None:
@@ -74,8 +99,9 @@ def fused_w1_swiglu(x,w,bias=None,config=(64,64,64,4,3)):
     n=w.shape[0]//2
     bm,bn,bk,warps,stages=config
     out=torch.empty((*x.shape[:-1],n),device=x.device,dtype=x.dtype)
+    group = _launch_group(m, n, k, config, x.device)
     kernel()[(triton.cdiv(m,bm)*triton.cdiv(n,bn),)](
-        x,w,bias if bias is not None else x,out,m,n,k,bm,bn,bk,bias is not None,
+        x,w,bias if bias is not None else x,out,m,n,k,bm,bn,bk,bias is not None,group,
         num_warps=warps,num_stages=stages,enable_fp_fusion=False)
     return out
 
@@ -83,6 +109,8 @@ def fused_w1_swiglu(x,w,bias=None,config=(64,64,64,4,3)):
 @torch.library.custom_op('h3vae_fp16_exp::w1_swiglu',mutates_args=())
 def w1_swiglu(x:torch.Tensor,w:torch.Tensor,bias:torch.Tensor|None,
               bm:int,bn:int,bk:int,warps:int,stages:int)->torch.Tensor:
+    if _USE_CUTLASS.get():
+        return torch.ops.h3vae_cutlass.project(x,w,bias)
     return fused_w1_swiglu(x,w,bias,(bm,bn,bk,warps,stages))
 
 
@@ -92,7 +120,7 @@ def fake(x,w,bias,bm,bn,bk,warps,stages):
 
 
 class FusedFP16FFN(nn.Module):
-    def __init__(self,original,config):
+    def __init__(self,original,config,*,cutlass_ffn=False):
         super().__init__()
         if original.training or not original.use_gated or not isinstance(original.act_fn,nn.SiLU):
             raise ValueError('eval gated SiLU FFN required')
@@ -101,6 +129,8 @@ class FusedFP16FFN(nn.Module):
         if original.w1.out_features!=2*original.w2.in_features:
             raise ValueError('gate/up dimensions do not match w2')
         self.w1,self.w2=original.w1,original.w2
+        if cutlass_ffn and (self.w1.weight.shape != (16384, 2048) or self.w1.bias is None):
+            raise ValueError("cutlass_ffn requires the H3 2048 -> 16384 projection with bias")
         self.config=tuple(config)
         self.eval()
 
@@ -110,7 +140,7 @@ class FusedFP16FFN(nn.Module):
         return self.w2(w1_swiglu(x,self.w1.weight,self.w1.bias,*self.config))
 
 
-def clone_fp16_decoder(raw,config):
+def clone_fp16_decoder(raw,config,*,cutlass_ffn=False):
     if raw.training:raise ValueError('eval decoder required')
     def clone(module):
         result=copy.copy(module)
@@ -120,5 +150,5 @@ def clone_fp16_decoder(raw,config):
         return result
     result=clone(raw)
     for block in result.transformer_blocks:
-        block.ff=FusedFP16FFN(block.ff,config)
+        block.ff=FusedFP16FFN(block.ff,config,cutlass_ffn=cutlass_ffn)
     return result
