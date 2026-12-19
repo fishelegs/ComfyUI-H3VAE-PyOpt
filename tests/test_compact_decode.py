@@ -51,10 +51,13 @@ class CompactDecodeTests(unittest.TestCase):
             patch.object(nodes, "H3VAEPyOptRuntime") as create,
         ):
             first = loader.load(**params)[0]
+            fast = loader.load(**params, fast_load=True)[0]
+            self.assertIsNot(fast, first)
+            self.assertTrue(create.call_args.kwargs["fast_load"])
             second = loader.load(**params, compact_decode=True)[0]
             self.assertIsNot(first, second)
             self.assertIs(loader.load(**params)[0], first)
             self.assertEqual(
                 [c.kwargs["compact_decode"] for c in create.call_args_list],
-                [False, True],
+                [False, False, True],
             )

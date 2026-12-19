@@ -119,6 +119,9 @@ class H3VAEPyOptLoader:
                     "tooltip": "Experimental. Reduces minimum overlap from 64 to 48 pixels "
                                "for 256px decoder tiles. Changes RGB and may show seams. "
                                "For 672x672 use tile_batch=3 (9 tiles instead of 16)."}),
+                "fast_load": ("BOOLEAN", {"default": False,
+                    "tooltip": "Skip most CPU parameter initialization for CUDA H3 "
+                               "FP16/FP32 safetensors. Changes CPU RNG consumption."}),
             },
         }
 
@@ -139,7 +142,7 @@ class H3VAEPyOptLoader:
              warmup_height, log_calls, model_code_dir=DEFAULT_MODEL_CODE_DIR,
              weights_path="", encoder_tile_size=0, fast_linear=False,
              int8_decode=False, int8_encode=False, decode_fusions=False,
-             compact_decode=False):
+             compact_decode=False, fast_load=False):
         if bool(fast_linear) and bool(int8_decode):
             raise ValueError(
                 "int8_decode and fast_linear are mutually exclusive; choose one"
@@ -148,7 +151,7 @@ class H3VAEPyOptLoader:
                int(encoder_tile_size), int(tile_batch), bool(compile_decoder), bool(compile_encoder),
                int(encoder_staged_batch), model_code_dir, bool(log_calls),
                bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions),
-               bool(compact_decode))
+               bool(compact_decode), bool(fast_load))
         vae = _VAE_CACHE.get(key)
         if vae is None:
             weights = _resolve_weights(vae_name, weights_path)
@@ -170,6 +173,7 @@ class H3VAEPyOptLoader:
                 int8_encode=bool(int8_encode),
                 decode_fusions=bool(decode_fusions),
                 compact_decode=bool(compact_decode),
+                fast_load=bool(fast_load),
                 log_calls=bool(log_calls),
             )
             vae = build_comfy_vae(runtime)

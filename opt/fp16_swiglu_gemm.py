@@ -18,14 +18,14 @@ def kernel():
 
     @triton.jit
     def run(X,W,B,O,M:tl.constexpr,N:tl.constexpr,K:tl.constexpr,
-            BM:tl.constexpr,BN:tl.constexpr,BK:tl.constexpr,HAS_BIAS:tl.constexpr):
+            BM:tl.constexpr,BN:tl.constexpr,BK:tl.constexpr,HAS_BIAS:tl.constexpr,G:tl.constexpr):
         pid=tl.program_id(0)
         nm,nn=tl.cdiv(M,BM),tl.cdiv(N,BN)
-        group=pid//(8*nn)
-        first=group*8
-        size=tl.minimum(nm-first,8)
-        pm=first+(pid%(8*nn))%size
-        pn=(pid%(8*nn))//size
+        group=pid//(G*nn)
+        first=group*G
+        size=tl.minimum(nm-first,G)
+        pm=first+(pid%(G*nn))%size
+        pn=(pid%(G*nn))//size
         rm=pm*BM+tl.arange(0,BM)
         pair=tl.arange(0,2*BN)
         rn=pn*BN+pair//2
@@ -63,6 +63,15 @@ def validate(x,w,bias,config):
         raise ValueError('unsupported kernel configuration')
 
 
+def _launch_group(m, n, k, config, device):
+    # The B8 H3 profile has 113 row tiles. Traverse an entire column of
+    # tiles before advancing to the next group of gate/up weight rows.
+    if ((m, n, k) == (8 * 1797, 8192, 2048) and config == (128, 64, 64, 4, 2)
+            and torch.version.hip is None and torch.cuda.get_device_capability(device) == (12, 0)):
+        return 128
+    return 8
+
+
 def fused_w1_swiglu(x,w,bias=None,config=(64,64,64,4,3)):
     validate(x,w,bias,config)
     if x.device.type!='cuda' or torch.version.hip is not None:
@@ -74,8 +83,9 @@ def fused_w1_swiglu(x,w,bias=None,config=(64,64,64,4,3)):
     n=w.shape[0]//2
     bm,bn,bk,warps,stages=config
     out=torch.empty((*x.shape[:-1],n),device=x.device,dtype=x.dtype)
+    group = _launch_group(m, n, k, config, x.device)
     kernel()[(triton.cdiv(m,bm)*triton.cdiv(n,bn),)](
-        x,w,bias if bias is not None else x,out,m,n,k,bm,bn,bk,bias is not None,
+        x,w,bias if bias is not None else x,out,m,n,k,bm,bn,bk,bias is not None,group,
         num_warps=warps,num_stages=stages,enable_fp_fusion=False)
     return out
 

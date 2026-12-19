@@ -84,6 +84,8 @@ For the **INT8 decoder**, also install its pinned dependency:
 python -m pip install 'comfy-kitchen==0.2.39'
 ```
 
+See [faster loading and fused FP16 decoding](docs/load_schedule.md) for the optional `fast_load` setting and measured single-GPU performance.
+
 Version 0.2.34 remains supported. The optional [multi-GPU decoder](docs/distributed_decode.md) uses torchrun. Ordinary ComfyUI nodes continue to run on one GPU.
 
 This repository does not distribute model code, weights or engines. Model use is subject to the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE).
@@ -300,6 +302,8 @@ export H3_VAE_WEIGHTS_PATH=/path/to/minimax_h3_video_vae_fp16.safetensors
 ```bash
 python -m pip install 'comfy-kitchen==0.2.39'
 ```
+
+可选的 `fast_load` 能缩短模型加载时间，会改变 CPU 随机数消耗，默认关闭。详见[快速加载与单卡 FP16 解码测试](docs/load_schedule.md)。
 
 仍兼容 0.2.34。可用 torchrun 启用[多卡解码](docs/distributed_decode.md)，常规 ComfyUI 节点保持单卡运行。
 

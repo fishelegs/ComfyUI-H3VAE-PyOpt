@@ -20,6 +20,7 @@ Inputs/outputs follow the core implementation's conventions exactly:
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 from contextvars import ContextVar
 import json
 import importlib.metadata
@@ -214,7 +215,22 @@ def _import_opt_modules():
             replace_selected, encode_staged, enable_decoder_attention_in_graph)
 
 
-def _load_klvae_core(model_code_dir: str):
+class _EmptyOnMeta(torch.overrides.TorchFunctionMode):
+    """Skip disposable CPU parameter storage within the H3 constructor only.
+
+    A blanket meta device also drops the nonpersistent RoPE frequencies.
+    Keep factories such as arange on their original device.
+    """
+
+    def __torch_function__(self, func, types, args=(), kwargs=None):
+        kwargs = kwargs or {}
+        if (func is torch.empty and kwargs.get("out") is None
+                and kwargs.get("device") in (None, "cpu", torch.device("cpu"))):
+            kwargs = dict(kwargs, device="meta")
+        return func(*args, **kwargs)
+
+
+def _load_klvae_core(model_code_dir: str, *, fast_load=False):
     """Build the reference AutoencoderKLLegacy (klvae) from the FL2VA bundle."""
     if not model_code_dir:
         raise ValueError("Set H3_VAE_MODEL_CODE_DIR or pass model_code_dir")
@@ -251,13 +267,14 @@ def _load_klvae_core(model_code_dir: str):
     }
     source_dir = model_code_dir / cfg["source_path"]
     source_config = AutoencoderKLLegacy.load_config(str(source_dir))
-    core, _ = AutoencoderKLLegacy.from_config(
-        source_config, return_unused_kwargs=True, **load_kwargs)
+    with _EmptyOnMeta() if fast_load else nullcontext():
+        core, _ = AutoencoderKLLegacy.from_config(
+            source_config, return_unused_kwargs=True, **load_kwargs)
     core.eval()
     return core, cfg
 
 
-def _load_weights(core, weights_path: str):
+def _load_weights(core, weights_path: str, *, assign=False):
     if not weights_path:
         raise ValueError("Set H3_VAE_WEIGHTS_PATH or select a VAE file")
     if not Path(weights_path).is_file():
@@ -268,13 +285,20 @@ def _load_weights(core, weights_path: str):
         sd = safetensors.torch.load_file(weights_path)
     else:
         sd = torch.load(weights_path, map_location="cpu", weights_only=True)
-    missing, unexpected = core.load_state_dict(sd, strict=False)
+    if assign and any(t.dtype not in (torch.float16, torch.float32) for t in sd.values()):
+        raise ValueError("fast_load requires FP16 or FP32 checkpoint tensors")
+    missing, unexpected = core.load_state_dict(sd, strict=False, assign=assign)
     allowed = {"latents_mean", "latents_std"}
     bad_unexpected = set(unexpected) - allowed
     if missing or bad_unexpected:
         raise RuntimeError(
             f"weight mismatch for {weights_path}: missing={list(missing)[:8]} "
             f"unexpected={sorted(bad_unexpected)[:8]}")
+    if assign:
+        pending = [name for pairs in (core.named_parameters(), core.named_buffers())
+                   for name, tensor in pairs if tensor.is_meta]
+        if pending:
+            raise RuntimeError(f"fast_load left uninitialized tensors: {pending[:8]}")
     if unexpected:
         logger.info("[H3VAE-PyOpt] ignored non-model buffer keys: %s", sorted(unexpected))
 
@@ -312,7 +336,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                  log_calls: bool = True, encoder_tile_size: int = 0,
                  fast_linear: bool = False, int8_decode: bool = False,
                  int8_encode: bool = False, decode_fusions: bool = False,
-                 compact_decode: bool = False):
+                 compact_decode: bool = False, fast_load: bool = False):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
@@ -352,11 +376,14 @@ class H3VAEPyOptRuntime(torch.nn.Module):
          encode_staged, enable_decoder_attention_in_graph) = _import_opt_modules()
         self._encode_staged = encode_staged
 
-        core, cfg = _load_klvae_core(model_code_dir)
+        if fast_load and (torch.device(device).type != "cuda"
+                          or not str(weights_path).endswith(".safetensors")):
+            raise ValueError("fast_load requires CUDA and a safetensors checkpoint")
+        core, cfg = _load_klvae_core(model_code_dir, fast_load=fast_load)
         if encoder_tile_size and encoder_tile_size <= core.tile_overlap_min:
             raise ValueError("encoder_tile_size must exceed encoder tile overlap")
         _configure_decoder_tiles(core, int(decoder_tile_size), compact_decode)
-        _load_weights(core, weights_path)
+        _load_weights(core, weights_path, assign=fast_load)
         core.to(device=device, dtype=dtype)
         self.core = core
         self.config = cfg
