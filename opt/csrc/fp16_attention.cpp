@@ -8,6 +8,10 @@ cudaError_t launch_h3_fp16_qkv(void*, void*, const void*, const void*, const voi
 cudaError_t launch_h3_fp16_attention(const void*, void*, int, cudaStream_t);
 
 namespace {
+bool supported_batch(int64_t batch) {
+    return batch == 4 || batch == 8 || batch == 16;
+}
+
 void check_fp16(const at::Tensor& t, at::Device device, at::IntArrayRef shape) {
     TORCH_CHECK(t.device() == device && t.scalar_type() == at::kHalf && t.sizes() == shape &&
                 t.is_contiguous() && !t.is_neg() && reinterpret_cast<uintptr_t>(t.data_ptr()) % 16 == 0,
@@ -21,8 +25,8 @@ void check_sm120() {
 
 at::Tensor fp16_qkv(const at::Tensor& x, const at::Tensor& w, const at::Tensor& bias,
                     const at::Tensor& cosine, const at::Tensor& sine) {
-    TORCH_CHECK(x.is_cuda() && x.dim() == 3 && (x.size(0) == 4 || x.size(0) == 8),
-                "H3 FP16 QKV expects 4 or 8 CUDA tiles");
+    TORCH_CHECK(x.is_cuda() && x.dim() == 3 && supported_batch(x.size(0)),
+                "H3 FP16 QKV expects 4, 8 or 16 CUDA tiles");
     auto batch = x.size(0);
     check_fp16(x, x.device(), {batch, 1797, 2048});
     check_fp16(w, x.device(), {6144, 2048});
@@ -39,8 +43,8 @@ at::Tensor fp16_qkv(const at::Tensor& x, const at::Tensor& w, const at::Tensor& 
 }
 
 at::Tensor fp16_attention(const at::Tensor& qkv) {
-    TORCH_CHECK(qkv.is_cuda() && qkv.dim() == 5 && (qkv.size(1) == 4 || qkv.size(1) == 8),
-                "H3 FP16 attention expects 4 or 8 CUDA tiles");
+    TORCH_CHECK(qkv.is_cuda() && qkv.dim() == 5 && supported_batch(qkv.size(1)),
+                "H3 FP16 attention expects 4, 8 or 16 CUDA tiles");
     auto batch = qkv.size(1);
     check_fp16(qkv, qkv.device(), {3, batch, 1797, 32, 64});
     const c10::cuda::CUDAGuard guard(qkv.device());

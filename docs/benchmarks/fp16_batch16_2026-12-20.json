@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-20",
+  "base": "5a43397ee93cca311d821cb2c2c81fd9e412c7a6",
+  "settings": {
+    "seed": 42,
+    "input": "Original generated H3 latent, normalized in FP32 then stored in FP16 channels_last_3d",
+    "output": "FP32 RGB 672x672x243",
+    "gpu": "Single SM120 per job, NVIDIA Graphics Device, 73415 MiB, driver 580.82.07",
+    "platform": "TencentOS Server 4, Linux 5.4",
+    "python": "3.12.15",
+    "torch": "2.11.0+cu130",
+    "triton": "3.6.0",
+    "cuda": "13.0",
+    "cutlass": "4.5.0",
+    "cudnn": "9.19.0",
+    "comfyui": "Separate Comfy SDK 0.37.0 load/offload test only",
+    "encoder_timed": false,
+    "decoder_tile_size": 256,
+    "minimum_overlap": 64,
+    "compact_decode": false,
+    "fast_load": true,
+    "compile_decoder": true,
+    "compile_encoder": false,
+    "qk_rows": 8,
+    "int8_decode": false,
+    "fp32_norm": true,
+    "sdpa": "auto",
+    "timing": "One warmup per runtime excluded. Four measured calls per runtime. Synchronized wall seconds. Each pair uses one card, with the repeat on a different card.",
+    "peak_extra_bytes": "Additional PyTorch allocation above resident inputs, models, and retained references.",
+    "comparison": "A = reference tile_batch 8, P = candidate tile_batch 16. Both enable decode_fusions, cutlass_ffn and fp16_attention. One additional untimed reference substitution checks the two native kernels in the batch 16 graph."
+  },
+  "batch_comparison": [
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 16,
+      "order": "PAAPAPPA",
+      "peak_extra_bytes": {
+        "cutlass": 1981613568,
+        "reference": 1981613568
+      },
+      "reference": [
+        10.697807535994798,
+        10.729223094880581,
+        10.73659496405162,
+        10.724960741121322
+      ],
+      "cutlass": [
+        10.586401715874672,
+        10.675716864876449,
+        10.66262546600774,
+        10.659040516940877
+      ],
+      "fp16_attention": true,
+      "reference_tile_batch": 8,
+      "same_graph_sdpa_calls": 504,
+      "same_graph_qkv_calls": 504,
+      "same_graph_rgb_exact": true,
+      "separate_graph_rgb": {
+        "exact": false,
+        "max_abs": 0.00445634126663208,
+        "mae": 3.926787758246064e-05,
+        "rmse": 9.735521055337902e-05,
+        "psnr_db": 80.23281599247893
+      },
+      "speedup": 1.0062151734840639
+    },
+    {
+      "latent": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "tile_batch": 16,
+      "order": "APPAPAAP",
+      "peak_extra_bytes": {
+        "reference": 1981613568,
+        "cutlass": 1981613568
+      },
+      "reference": [
+        10.768566185841337,
+        10.822481145849451,
+        10.953932503936812,
+        10.9834277019836
+      ],
+      "cutlass": [
+        10.734874594956636,
+        10.742308025015518,
+        10.845966971945018,
+        10.941351746208966
+      ],
+      "fp16_attention": true,
+      "reference_tile_batch": 8,
+      "same_graph_sdpa_calls": 504,
+      "same_graph_qkv_calls": 504,
+      "same_graph_rgb_exact": true,
+      "separate_graph_rgb": {
+        "exact": false,
+        "max_abs": 0.00439453125,
+        "mae": 3.935854329029098e-05,
+        "rmse": 9.75257310532243e-05,
+        "psnr_db": 80.21761571062
+      },
+      "speedup": 1.0087148534494867
+    }
+  ]
+}

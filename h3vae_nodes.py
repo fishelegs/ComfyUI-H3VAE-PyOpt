@@ -58,9 +58,10 @@ class H3VAEPyOptLoader:
                                "configuration, but RoPE coords are tile-normalized so the "
                                "output shifts (~20% mean) -- verify quality."}),
                 "tile_batch": ("INT", {
-                    "default": 2, "min": 0, "max": 8, "step": 1,
+                    "default": 2, "min": 0, "max": 16, "step": 1,
                     "tooltip": "Decoder tiles per forward call. 0 = adaptive (up to 2, "
-                               "limited by free GPU memory); 1 = serial; 2 = tested default."}),
+                               "limited by free GPU memory); 1 = serial; 2 = tested default. "
+                               "Larger batches can require more GPU memory."}),
                 "compile_decoder": ("BOOLEAN", {"default": True,
                     "tooltip": "Whole-decoder torch.compile + QK RMSNorm/RoPE Triton "
                                "fusion (max-autotune-no-cudagraphs)."}),
@@ -136,7 +137,7 @@ class H3VAEPyOptLoader:
                                "and unused final frames. Requires cuDNN, compile_encoder=true "
                                "and int8_encode=false. Rounding can change."}),
                 "fp16_attention": ("BOOLEAN", {"default": False,
-                    "tooltip": "Experimental SM120 native attention for 4 or 8 FP16 tiles. "
+                    "tooltip": "Experimental SM120 native attention for 4, 8 or 16 FP16 tiles. "
                                "Requires cutlass_ffn, tile size 256, auto SDPA, "
                                "Torch 2.11.0 and CUDA 13.0. Other shapes keep SDPA. "
                                "Recompilation can change rounding."}),

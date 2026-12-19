@@ -75,7 +75,7 @@ class FusedQKAttention(torch.nn.Module):
         b,n,_=x.shape
         a=self.original
         # Short batches, other sequence lengths and masked attention keep H3's path.
-        if self.fp16_attention and not pack_info and b in (4, 8) and n == 1797:
+        if self.fp16_attention and not pack_info and b in (4, 8, 16) and n == 1797:
             packed = torch.ops.h3vae_cutlass.fp16_qkv(
                 x, a.to_qkv.weight, a.to_qkv.bias, *rotary_pos_emb
             )

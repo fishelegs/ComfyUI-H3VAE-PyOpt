@@ -38,7 +38,7 @@ class CutlassOptions(unittest.TestCase):
         )
         profile = dict(cutlass_ffn=True, decode_fusions=True, tile_batch=4)
         with patch("h3vae_runtime._load_klvae_core") as factory:
-            for change in ({"tile_batch": 2}, {"cutlass_ffn": False},
+            for change in ({"tile_batch": 2}, {"tile_batch": 12}, {"cutlass_ffn": False},
                            {"decoder_tile_size": 224}, {"qk_rows": 4}):
                 with self.assertRaisesRegex(ValueError, "fp16_attention"):
                     H3VAEPyOptRuntime(fp16_attention=True, **(profile | change))
@@ -90,7 +90,7 @@ class CutlassCudaTests(unittest.TestCase):
         stream = torch.cuda.Stream()
         with torch.cuda.stream(stream), sdpa_kernel(SDPBackend.FLASH_ATTENTION):
             w, bias = make(6144, 2048) * 0.015, make(6144)
-            for batch in (4, 8):
+            for batch in (4, 8, 16):
                 x = make(batch, 1797, 2048)
                 c, s = make(batch, 1797, 1, 48), make(batch, 1797, 1, 48)
                 packed = project(x, w, bias, c, s)
@@ -114,7 +114,7 @@ class CutlassCudaTests(unittest.TestCase):
                 self.assertTrue(torch.equal(ref.view(torch.int16), op(packed).view(torch.int16)))
                 with self.assertRaisesRegex(RuntimeError, "1797"):
                     op(packed[:, :, :-1])
-                with self.assertRaisesRegex(RuntimeError, "4 or 8"):
+                with self.assertRaisesRegex(RuntimeError, "4, 8 or 16"):
                     op(packed[:, :2])
                 with self.assertRaisesRegex(RuntimeError, "aligned"):
                     project(x, w, make(6145)[1:], c, s)
@@ -135,7 +135,7 @@ class CutlassCudaTests(unittest.TestCase):
         with torch.cuda.stream(stream):
             w = make(16384, 2048) * 0.0125
             b = make(16384)
-            for m in (1, 7, 127, 128, 129, 1797, 3594, 7188, 14376):
+            for m in (1, 7, 127, 128, 129, 1797, 3594, 7188, 14376, 28752):
                 x = make(1, m, 2048)
                 ref = fused_w1_swiglu(x, w, b, (128, 64, 64, 4, 2))
                 y = torch.ops.h3vae_cutlass.project(x, w, b)

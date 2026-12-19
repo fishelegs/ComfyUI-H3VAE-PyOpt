@@ -24,7 +24,7 @@ def main():
         type=Path,
         help="Raw unnormalized tensor saved with torch.save",
     )
-    parser.add_argument("--tile-batch", type=int, default=2, choices=(2, 4, 8))
+    parser.add_argument("--tile-batch", type=int, default=2, choices=(2, 4, 8, 16))
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
         "--reverse", action="store_true", help="Time the baseline first"
@@ -47,9 +47,17 @@ def main():
         action="store_true",
         help="Use CUTLASS FFN in both FP16 runs and compare the native attention switch",
     )
+    parser.add_argument(
+        "--reference-tile-batch", type=int, choices=(4, 8, 16),
+        help="Compare two tile batches with native FP16 QKV and attention on both sides",
+    )
     args = parser.parse_args()
-    if args.fp16_attention and (args.int8 or args.tile_batch not in (4, 8)):
-        parser.error("--fp16-attention requires FP16 and --tile-batch 4 or 8")
+    if args.reference_tile_batch is not None and (
+        not args.fp16_attention or args.reference_tile_batch == args.tile_batch
+    ):
+        parser.error("--reference-tile-batch requires --fp16-attention and different batches")
+    if args.fp16_attention and (args.int8 or args.tile_batch not in (4, 8, 16)):
+        parser.error("--fp16-attention requires FP16 and --tile-batch 4, 8 or 16")
     if args.legacy_ffn and not args.attention:
         parser.error("--legacy-ffn requires --attention")
     if args.attention and not args.int8:
@@ -60,18 +68,20 @@ def main():
     baseline = "int8" if args.int8 else "triton"
     if args.attention or args.fp16_attention:
         baseline = "sdpa"
+    if args.reference_tile_batch is not None:
+        baseline = "reference"
     for name in ("cutlass",) if args.attention else (baseline, "cutlass"):
         native = name == "cutlass"
         model = H3VAEPyOptRuntime(
             compile_encoder=False,
             fast_load=True,
             log_calls=False,
-            tile_batch=args.tile_batch,
+            tile_batch=args.tile_batch if native else (args.reference_tile_batch or args.tile_batch),
             decode_fusions=True,
             int8_decode=args.int8,
             cutlass_int8=native and args.int8,
             cutlass_ffn=(native or args.fp16_attention) and not args.int8,
-            fp16_attention=native and args.fp16_attention,
+            fp16_attention=args.fp16_attention and (native or args.reference_tile_batch is not None),
         ).eval()
         if args.int8:
             from opt.int8_cutlass import CutlassDecoder
@@ -118,6 +128,7 @@ def main():
         report["legacy_ffn_baseline"] = args.legacy_ffn
     if args.fp16_attention:
         report["fp16_attention"] = True
+        report["reference_tile_batch"] = args.reference_tile_batch
         op_name = "fp16_attention"
     op = getattr(torch.ops.h3vae_cutlass, op_name)
 

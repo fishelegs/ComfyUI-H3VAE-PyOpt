@@ -56,7 +56,7 @@
 | [融合 INT8 解码](docs/decode_fusions.md) | `int8_decode=true`、`decode_fusions=true`、`tile_batch=4`。 |
 | [原生 INT8 解码](docs/int8_attention.md) | 在融合 INT8 解码的基础上开启 `cutlass_int8=true`。 |
 | [原生 FP16 解码](docs/cutlass_ffn.md) | `decode_fusions=true`、`cutlass_ffn=true`，`tile_batch` 选 `2` 或 `4`。 |
-| [融合 FP16 注意力](docs/fp16_attention.md) | 开启 `decode_fusions`、`cutlass_ffn`、`fp16_attention`，`tile_batch` 选 `8` 或 `4`。需要 PyTorch 2.11.0 和 CUDA 13.0，重新编译可能改变舍入结果。 |
+| [融合 FP16 注意力](docs/fp16_attention.md) | 开启 `decode_fusions`、`cutlass_ffn`、`fp16_attention`，`tile_batch` 选 `8` 或 `4`。需要 PyTorch 2.11.0 和 CUDA 13.0，重新编译可能改变舍入结果。 显存充足时，16 块的网格可试 `tile_batch=16`。 |
 
 **原生内核**需要 SM120、nvcc、C++ 编译器、Ninja 和外部 CUTLASS 头文件。启用前请看[编译步骤](docs/cutlass_ffn.md#setup)。原生 INT8 还要求 PyTorch 2.11.0、CUDA 13.0、Triton 3.6.0、自动选择 SDPA 和 FP32 解码器归一化。普通融合解码无需打开两个 CUTLASS 开关。
 

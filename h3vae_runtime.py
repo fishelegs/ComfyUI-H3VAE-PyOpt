@@ -365,10 +365,10 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                 raise ValueError("cutlass_int8 requires the auto SDPA backend")
         self.fp16_attention = bool(fp16_attention)
         if self.fp16_attention:
-            if not (cutlass_ffn and int(tile_batch) in (4, 8)
+            if not (cutlass_ffn and int(tile_batch) in (4, 8, 16)
                     and int(decoder_tile_size) == 256 and qk_rows == 8):
                 raise ValueError(
-                    "fp16_attention requires cutlass_ffn, tile_batch=4 or 8, "
+                    "fp16_attention requires cutlass_ffn, tile_batch=4, 8 or 16, "
                     "decoder_tile_size=256 and qk_rows=8"
                 )
             if os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto").lower() != "auto":

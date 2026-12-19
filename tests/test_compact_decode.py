@@ -37,6 +37,8 @@ class CompactDecodeTests(unittest.TestCase):
         loader = nodes.H3VAEPyOptLoader()
         options = loader.INPUT_TYPES()
         self.assertIs(options["optional"]["compact_decode"][1]["default"], False)
+        self.assertEqual(options["required"]["tile_batch"][1]["default"], 2)
+        self.assertEqual(options["required"]["tile_batch"][1]["max"], 16)
         self.assertIs(options["optional"]["fp16_attention"][1]["default"], False)
         params = {
             name: spec[1]["default"] for name, spec in options["required"].items()
