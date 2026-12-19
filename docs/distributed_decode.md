@@ -70,6 +70,8 @@ does not run an extra reference decode.
 
 ## Single-GPU changes
 
+For follow-up measurements with the original spatial grid see [SM120 scheduling and encoder input preparation](quality_first.md).
+
 The ordinary unfused path multiplies into a single FP32 destination, adds
 the mean and clamps in place. A compatible caller-provided output can be
 reused in inference mode. On one GPU with random FP16 [1,3,243,672,672]

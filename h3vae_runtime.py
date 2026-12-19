@@ -619,6 +619,13 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         normed = (x01 - self._img_mean.to(x01.dtype)) / self._img_std.to(x01.dtype)
         return normed.to(self.latents_mean.dtype)
 
+    def _encode_pixels(self, x):
+        from opt.encoder_pixels import prepare_pixels, supports_pixels
+        args = (x, self._img_mean, self._img_std, self.core.clip_length)
+        if supports_pixels(*args, self.latents_mean.dtype):
+            return self._encode_moments(prepare_pixels(*args))
+        return self._encode_moments(self._normalize_pixels(x))
+
     def _encode_moments(self, normed):
         t = normed.shape[2]
         if t == 1:
@@ -667,7 +674,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             row = []
             for x_pos, width in zip(x_idx, x_len):
                 tile = x[..., y_pos:y_pos + height, x_pos:x_pos + width]
-                row.append(self._encode_moments(self._normalize_pixels(tile)))
+                row.append(self._encode_pixels(tile))
             rows.append(row)
 
         y_overlap = [overlap // core.vae_ratio for overlap in y_overlap]
@@ -703,7 +710,7 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         if x.shape[-2] > tile_size or x.shape[-1] > tile_size:
             moments = self._encode_spatial_tiled(x, tile_size)
         else:
-            moments = self._encode_moments(self._normalize_pixels(x))
+            moments = self._encode_pixels(x)
 
         mean = moments.float()[:, :moments.shape[1] // 2]
         latents = (mean - self.latents_mean.float()) / self.latents_std.float()

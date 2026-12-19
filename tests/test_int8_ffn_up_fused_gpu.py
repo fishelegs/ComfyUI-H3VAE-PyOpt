@@ -21,7 +21,7 @@ class FusedFFNGpuTests(unittest.TestCase):
     def test_quantized_outputs_match_ck_with_row_tails_and_optional_bias(self):
         w=torch.randint(-31,32,(16384,2048),device='cuda',dtype=torch.int8)
         ws=torch.rand(16384,device='cuda',dtype=torch.float32)*0.02+0.001
-        for rows,bias in ((1,None),(17,True),(129,True)):
+        for rows,bias in ((1,None),(17,True),(129,True),(7188,True)):
             with self.subTest(rows=rows,bias=bias):
                 q=torch.randint(-31,32,(rows,2048),device='cuda',dtype=torch.int8)
                 scale=torch.rand(rows,1,device='cuda',dtype=torch.float32)*0.02+0.001
