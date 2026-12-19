@@ -36,11 +36,13 @@ class EncoderSuffix(torch.nn.Module):
         return self.quant_conv(self.conv_out(F.silu(self.norm_out(h))))
 
 
-def encode_staged(normalized_video,prefix,suffix,*,clip_length,token_drop,batch_size,cut):
+def encode_staged(normalized_video,prefix,suffix,*,clip_length,token_drop,batch_size,cut,short_tail=False):
     if normalized_video.ndim!=5 or normalized_video.shape[0]!=1:
         raise ValueError('Expected batch-one video')
     if (cut,batch_size) not in [(1,1),(1,2),(2,1),(2,2),(2,4)]:
         raise ValueError('Unsupported combination; avoid large int32-indexed tensors')
+    if short_tail and (clip_length, token_drop, cut) != (17, 3, 2):
+        raise ValueError("Short final clip requires the H3 causal two-stage prefix")
     x=normalized_video
     pad=(-x.shape[2])%clip_length
     if pad:x=torch.cat([x,x[:,:,-1:].repeat(1,1,pad,1,1)],dim=2)
@@ -48,7 +50,12 @@ def encode_staged(normalized_video,prefix,suffix,*,clip_length,token_drop,batch_
     outputs=[]
     for start in range(0,x.shape[2],clip_length*batch_size):
         end=min(start+clip_length*batch_size,x.shape[2])
-        features=[prefix(x[:,:,t:t+clip_length]) for t in range(start,end,clip_length)]
+        features = []
+        for t in range(start, end, clip_length):
+            # H3 only retains token indices 0,1 of the final clip. With
+            # temporal stride 4 the second token sees frames 0 through 4.
+            count = 5 if short_tail and t + clip_length == x.shape[2] else clip_length
+            features.append(prefix(x[:, :, t:t + count]))
         batch=(features[0] if len(features)==1 else torch.cat(features,dim=0)).contiguous(memory_format=torch.channels_last_3d)
         y=suffix(batch)
         outputs.extend(y[i:i+1] for i in range(len(features)))

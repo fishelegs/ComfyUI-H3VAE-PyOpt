@@ -51,6 +51,7 @@
 | 目标 | 加载节点设置 |
 | --- | --- |
 | 默认 FP16 | 无需改动，`tile_batch=2`。 |
+| [加速 FP16 编码](docs/fast_fp16_encode.md) | SM120 上设置 `fast_fp16_encode=true`，保持 `compile_encoder=true` 和 `int8_encode=false`。部分尺寸会有舍入差异。 |
 | [INT8 编码](docs/experimental_int8.md) | `int8_encode=true`，保留 `decode_fusions=false`。 |
 | [融合 INT8 解码](docs/decode_fusions.md) | `int8_decode=true`、`decode_fusions=true`、`tile_batch=4`。 |
 | [原生 INT8 解码](docs/int8_attention.md) | 在融合 INT8 解码的基础上开启 `cutlass_int8=true`。 |

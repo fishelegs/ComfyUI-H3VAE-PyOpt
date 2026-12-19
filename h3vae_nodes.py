@@ -131,6 +131,10 @@ class H3VAEPyOptLoader:
                                "Requires int8_decode, decode_fusions, Torch 2.11.0 + CUDA 13.0, "
                                "Triton 3.6.0, H3_CUTLASS_INCLUDE, nvcc and Ninja. "
                                "Partial batches keep standard INT8."}),
+                "fast_fp16_encode": ("BOOLEAN", {"default": False,
+                    "tooltip": "Experimental SM120 FP16 video encoder. Skips causal zeros "
+                               "and unused final frames. Requires cuDNN, compile_encoder=true "
+                               "and int8_encode=false. Rounding can change."}),
             },
         }
 
@@ -151,7 +155,8 @@ class H3VAEPyOptLoader:
              warmup_height, log_calls, model_code_dir=DEFAULT_MODEL_CODE_DIR,
              weights_path="", encoder_tile_size=0, fast_linear=False,
              int8_decode=False, int8_encode=False, decode_fusions=False,
-             compact_decode=False, fast_load=False, cutlass_ffn=False, cutlass_int8=False):
+             compact_decode=False, fast_load=False, cutlass_ffn=False, cutlass_int8=False,
+             fast_fp16_encode=False):
         if bool(fast_linear) and bool(int8_decode):
             raise ValueError(
                 "int8_decode and fast_linear are mutually exclusive; choose one"
@@ -160,7 +165,8 @@ class H3VAEPyOptLoader:
                int(encoder_tile_size), int(tile_batch), bool(compile_decoder), bool(compile_encoder),
                int(encoder_staged_batch), model_code_dir, bool(log_calls),
                bool(fast_linear), bool(int8_decode), bool(int8_encode), bool(decode_fusions),
-               bool(compact_decode), bool(fast_load), bool(cutlass_ffn), bool(cutlass_int8))
+               bool(compact_decode), bool(fast_load), bool(cutlass_ffn), bool(cutlass_int8),
+               bool(fast_fp16_encode))
         vae = _VAE_CACHE.get(key)
         if vae is None:
             weights = _resolve_weights(vae_name, weights_path)
@@ -185,6 +191,7 @@ class H3VAEPyOptLoader:
                 fast_load=bool(fast_load),
                 cutlass_ffn=bool(cutlass_ffn),
                 cutlass_int8=bool(cutlass_int8),
+                fast_fp16_encode=bool(fast_fp16_encode),
                 log_calls=bool(log_calls),
             )
             vae = build_comfy_vae(runtime)
@@ -203,6 +210,7 @@ class H3VAEPyOptLoader:
                     getattr(runtime, "int8_decode", False)
                     or getattr(runtime, "int8_encode", False)
                     or getattr(runtime, "decode_fusions", False)
+                    or getattr(runtime, "fast_fp16_encode", False)
                 ):
                     raise RuntimeError(
                         "explicit optimized VAE warmup/compile failed; no fallback was applied"

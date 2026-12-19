@@ -46,8 +46,8 @@ def _normalize_pack_batched(X, PreBias, Weight, Bias, S, Y,
 def batched_temporal_norm_pack(x:torch.Tensor,pre_bias:Optional[torch.Tensor],
                                weight:torch.Tensor,bias:torch.Tensor,eps:float)->torch.Tensor:
     b,c,d,h,w=x.shape
-    if b not in (1,3,4) or c not in (256,512,1024) or min(h,w)<2 or x.dtype!=torch.float16:
-        raise ValueError('Supported: FP16 B=1/3/4 C=256/512/1024 H/W>=2')
+    if b not in (1,2,3,4) or c not in (256,512,1024) or min(h,w)<2 or x.dtype!=torch.float16:
+        raise ValueError('Supported: FP16 B=1/2/3/4 C=256/512/1024 H/W>=2')
     if b>1 and x.stride(0)!=d*x.stride(2):
         raise ValueError('Batch and time must be contiguous adjacent frame spans')
     if b*c*(d+2)*(h+2)*(w+2)>=2**31 or sum((size-1)*stride for size,stride in zip(x.shape,x.stride()))>=2**31:

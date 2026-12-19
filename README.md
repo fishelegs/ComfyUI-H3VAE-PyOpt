@@ -51,6 +51,7 @@ Start with defaults and change only the settings listed. Keep `dtype=fp16`, `dec
 | Goal | Loader settings |
 | --- | --- |
 | Default FP16 | No changes. `tile_batch=2`. |
+| [Faster FP16 encoding](docs/fast_fp16_encode.md) | On SM120 set `fast_fp16_encode=true`, `compile_encoder=true`, `int8_encode=false`. Rounding can change. |
 | [INT8 encode](docs/experimental_int8.md) | `int8_encode=true`. Keep `decode_fusions=false`. |
 | [Fused INT8 decode](docs/decode_fusions.md) | `int8_decode=true`, `decode_fusions=true`, `tile_batch=4`. |
 | [Native INT8 decode](docs/int8_attention.md) | Use the fused INT8 row and add `cutlass_int8=true`. |

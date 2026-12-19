@@ -1,0 +1,2521 @@
+{
+  "base": "59e284c375434ebaf4c76dbd5359a4f9d459b1ac",
+  "date": "2026-12-20",
+  "settings": {
+    "seed": 42,
+    "python": "3.12.15",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "cudnn": "See each case. Default host search path loaded 9.15.0; isolated reruns loaded 9.19.0.",
+    "cudnn_compile": [
+      9,
+      19,
+      0
+    ],
+    "triton": "3.6.0",
+    "benchmark": true,
+    "benchmark_limit": 5,
+    "encoder_staged_batch": 4,
+    "fast_load": true,
+    "compile_encoder": true,
+    "fp16": true,
+    "int8_encode": false,
+    "int8_decode": false,
+    "A": "fast_fp16_encode=false",
+    "B": "fast_fp16_encode=true",
+    "comfyui": "Outside the timed path. Separate Comfy SDK 0.37.0 node test.",
+    "gpu": "Single SM120 per task, NVIDIA Graphics Device, 73415 MiB, driver 580.82.07",
+    "platform": "TencentOS Server 4, Linux 5.4"
+  },
+  "cases": [
+    {
+      "frames": 243,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 8.52553538302891,
+          "warmup": true,
+          "peak_bytes": 26276573696,
+          "extra_bytes": 15183462912,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 5.743354975013062,
+          "warmup": true,
+          "peak_bytes": 25362050560,
+          "extra_bytes": 14256747008,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.829344432102516,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.516910020960495,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.531225148122758,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.868691073963419,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.880726948846132,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.559741491917521,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.561145081184804,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.898427094100043,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 4.874709011404775,
+        "B": 4.545483320020139
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 0,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 39,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        42,
+        42
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 1.1647202901076525,
+          "warmup": true,
+          "peak_bytes": 17753422336,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 1.3014611201360822,
+          "warmup": true,
+          "peak_bytes": 17625790976,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9787317130248994,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7550335531122983,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7552731051109731,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9814962989185005,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9817825409118086,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7557739769108593,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7559873780701309,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9823510239366442,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.9816394199151546,
+        "B": 0.7555235410109162
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 0,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 22,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        7,
+        42,
+        42
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 1.3900537879671901,
+          "warmup": true,
+          "peak_bytes": 17531243008,
+          "extra_bytes": 6378523136,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.6701785649638623,
+          "warmup": true,
+          "peak_bytes": 17402372608,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.6526279798708856,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.43775606784038246,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.437574096955359,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.655202483991161,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.6552282238844782,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4376713871024549,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.437764277914539,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.6555131648201495,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.6552153539378196,
+        "B": 0.4377137274714187
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 0,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 5,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        2,
+        42,
+        42
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 0.9767389728222042,
+          "warmup": true,
+          "peak_bytes": 17309409792,
+          "extra_bytes": 6202405376,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.381026241928339,
+          "warmup": true,
+          "peak_bytes": 13129127424,
+          "extra_bytes": 2021784064,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.325249858899042,
+          "warmup": false,
+          "peak_bytes": 17310087680,
+          "extra_bytes": 6202405376,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11971447803080082,
+          "warmup": false,
+          "peak_bytes": 13128679936,
+          "extra_bytes": 2020997632,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.1195706760045141,
+          "warmup": false,
+          "peak_bytes": 13128679936,
+          "extra_bytes": 2020997632,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.32772716297768056,
+          "warmup": false,
+          "peak_bytes": 17310087680,
+          "extra_bytes": 6202405376,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.3281950259115547,
+          "warmup": false,
+          "peak_bytes": 17310087680,
+          "extra_bytes": 6202405376,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11993142915889621,
+          "warmup": false,
+          "peak_bytes": 13128679936,
+          "extra_bytes": 2020997632,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11974066798575222,
+          "warmup": false,
+          "peak_bytes": 13128679936,
+          "extra_bytes": 2020997632,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.3280023140832782,
+          "warmup": false,
+          "peak_bytes": 17310087680,
+          "extra_bytes": 6202405376,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.32786473853047937,
+        "B": 0.11972757300827652
+      },
+      "errors": {
+        "max_abs": 0.13032406568527222,
+        "mae": 0.00030222354689612985,
+        "relative_l2": 0.001348314224742353,
+        "differing_elements": 40920
+      },
+      "rgb_vs_reference": {
+        "rgb_shape": [
+          1,
+          3,
+          5,
+          672,
+          672
+        ],
+        "mae": 0.0001843039208324626,
+        "max_abs": 0.07756346464157104,
+        "psnr_db": 65.72679560618765,
+        "worst_frame_db": 64.57392807353939
+      },
+      "gpu_index": 0,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 39,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        42,
+        42
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 3.9514812938869,
+          "warmup": true,
+          "peak_bytes": 25829505536,
+          "extra_bytes": 14630724096,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.045109821949154,
+          "warmup": true,
+          "peak_bytes": 24905214464,
+          "extra_bytes": 13704008192,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.767511670012027,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 1.001900879200548,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 1.0029256439302117,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7713740528561175,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7713922131806612,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 1.0049591860733926,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 1.0064496230334044,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7746947510167956,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 1.0039424150018021,
+        "B": 0.7713831330183893
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 1,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 243,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 6.079313641879708,
+          "warmup": true,
+          "peak_bytes": 18338935296,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 5.26390790194273,
+          "warmup": true,
+          "peak_bytes": 18351128064,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.640739170834422,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.962821793043986,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.968350582988933,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.6464121111202985,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.65609529404901,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.99945103097707,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 5.002372707007453,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.6698005080688745,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 4.9839008069830015,
+        "B": 4.651253702584654
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 1,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 124,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        37,
+        42,
+        42
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 2.829660844989121,
+          "warmup": true,
+          "peak_bytes": 18348288512,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.608963140984997,
+          "warmup": true,
+          "peak_bytes": 18350360064,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.391756766010076,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.674812087090686,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.675419921055436,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.4005960437934846,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.4019909522030503,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.685670237056911,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.693868329981342,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.421819849871099,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 2.6805450790561736,
+        "B": 2.4012934979982674
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 1,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 39,
+      "height": 512,
+      "width": 512,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        32,
+        32
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 2.915559289045632,
+          "warmup": true,
+          "peak_bytes": 19655494144,
+          "extra_bytes": 8501041664,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 1.0767436539754272,
+          "warmup": true,
+          "peak_bytes": 14889681408,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5761988169979304,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.45634500798769295,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4556508038658649,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5740655160043389,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5725317359901965,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.45611424604430795,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4564099090639502,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5739770440850407,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.5740212800446898,
+        "B": 0.45622962701600045
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 39,
+      "height": 256,
+      "width": 256,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        16,
+        16
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 1.1781397331506014,
+          "warmup": true,
+          "peak_bytes": 13243235328,
+          "extra_bytes": 2134789120,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.9191087512299418,
+          "warmup": true,
+          "peak_bytes": 12044520960,
+          "extra_bytes": 935779840,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.1353552620857954,
+          "warmup": false,
+          "peak_bytes": 12063690240,
+          "extra_bytes": 954654208,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11101187998428941,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11193211516365409,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.14082736195996404,
+          "warmup": false,
+          "peak_bytes": 12064270336,
+          "extra_bytes": 955234304,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.14108950411900878,
+          "warmup": false,
+          "peak_bytes": 12064270336,
+          "extra_bytes": 955234304,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.1124835170339793,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11254733800888062,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.1410990220028907,
+          "warmup": false,
+          "peak_bytes": 12064270336,
+          "extra_bytes": 955234304,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.1409584330394864,
+        "B": 0.11220781609881669
+      },
+      "errors": {
+        "max_abs": 0.05629837512969971,
+        "mae": 0.00030883587896823883,
+        "relative_l2": 0.0007189107709564269,
+        "differing_elements": 36432
+      },
+      "rgb_vs_reference": {
+        "rgb_shape": [
+          1,
+          3,
+          39,
+          256,
+          256
+        ],
+        "mae": 8.762393554206938e-05,
+        "max_abs": 0.020125001668930054,
+        "psnr_db": 75.41293681698681,
+        "worst_frame_db": 73.10484405502622
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 22,
+      "height": 256,
+      "width": 256,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        7,
+        16,
+        16
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 0.9027303331531584,
+          "warmup": true,
+          "peak_bytes": 12031436800,
+          "extra_bytes": 929675264,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.2038734699599445,
+          "warmup": true,
+          "peak_bytes": 12012154368,
+          "extra_bytes": 910220800,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.08908129204064608,
+          "warmup": false,
+          "peak_bytes": 12031200768,
+          "extra_bytes": 929095168,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.06459472002461553,
+          "warmup": false,
+          "peak_bytes": 12012326400,
+          "extra_bytes": 910220800,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.06506383209489286,
+          "warmup": false,
+          "peak_bytes": 12012326400,
+          "extra_bytes": 910220800,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.09325869311578572,
+          "warmup": false,
+          "peak_bytes": 12031200768,
+          "extra_bytes": 929095168,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.09430229011923075,
+          "warmup": false,
+          "peak_bytes": 12031200768,
+          "extra_bytes": 929095168,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.06552281486801803,
+          "warmup": false,
+          "peak_bytes": 12012326400,
+          "extra_bytes": 910220800,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.06554186320863664,
+          "warmup": false,
+          "peak_bytes": 12012326400,
+          "extra_bytes": 910220800,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.09404467884451151,
+          "warmup": false,
+          "peak_bytes": 12031200768,
+          "extra_bytes": 929095168,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.09365168598014861,
+        "B": 0.06529332348145545
+      },
+      "errors": {
+        "max_abs": 0.05277979373931885,
+        "mae": 0.0003071556566283107,
+        "relative_l2": 0.0007544792606495321,
+        "differing_elements": 21109
+      },
+      "rgb_vs_reference": {
+        "rgb_shape": [
+          1,
+          3,
+          22,
+          256,
+          256
+        ],
+        "mae": 8.722159691387787e-05,
+        "max_abs": 0.012359380722045898,
+        "psnr_db": 75.45233800302202,
+        "worst_frame_db": 73.52494133434834
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 56,
+      "height": 256,
+      "width": 256,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        17,
+        16,
+        16
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 0.9958889470435679,
+          "warmup": true,
+          "peak_bytes": 12095344128,
+          "extra_bytes": 980213248,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 1.894183753989637,
+          "warmup": true,
+          "peak_bytes": 12076887552,
+          "extra_bytes": 961338880,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.1802664150018245,
+          "warmup": false,
+          "peak_bytes": 12096179712,
+          "extra_bytes": 980213248,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.15680476697161794,
+          "warmup": false,
+          "peak_bytes": 12077305344,
+          "extra_bytes": 961338880,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.15737591008655727,
+          "warmup": false,
+          "peak_bytes": 12077305344,
+          "extra_bytes": 961338880,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.18600067705847323,
+          "warmup": false,
+          "peak_bytes": 12096179712,
+          "extra_bytes": 980213248,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.18614348699338734,
+          "warmup": false,
+          "peak_bytes": 12096179712,
+          "extra_bytes": 980213248,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.15767945302650332,
+          "warmup": false,
+          "peak_bytes": 12077305344,
+          "extra_bytes": 961338880,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.15787086402997375,
+          "warmup": false,
+          "peak_bytes": 12077305344,
+          "extra_bytes": 961338880,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.18639394803903997,
+          "warmup": false,
+          "peak_bytes": 12096179712,
+          "extra_bytes": 980213248,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.18607208202593029,
+        "B": 0.1575276815565303
+      },
+      "errors": {
+        "max_abs": 0.062415242195129395,
+        "mae": 0.0003139300097245723,
+        "relative_l2": 0.0007528486894443631,
+        "differing_elements": 51488
+      },
+      "rgb_vs_reference": {
+        "rgb_shape": [
+          1,
+          3,
+          56,
+          256,
+          256
+        ],
+        "mae": 8.888160664355382e-05,
+        "max_abs": 0.024843722581863403,
+        "psnr_db": 75.31586959396952,
+        "worst_frame_db": 73.07331832282655
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 39,
+      "height": 320,
+      "width": 448,
+      "tile": 256,
+      "shape": [
+        1,
+        24,
+        12,
+        20,
+        28
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 0.564570504007861,
+          "warmup": true,
+          "peak_bytes": 12083269120,
+          "extra_bytes": 956612096,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4482555240392685,
+          "warmup": true,
+          "peak_bytes": 12065039872,
+          "extra_bytes": 937737728,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5639888909645379,
+          "warmup": false,
+          "peak_bytes": 12084559360,
+          "extra_bytes": 956612096,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4484923859126866,
+          "warmup": false,
+          "peak_bytes": 12065684992,
+          "extra_bytes": 937737728,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4496534620411694,
+          "warmup": false,
+          "peak_bytes": 12065684992,
+          "extra_bytes": 937737728,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5646446438040584,
+          "warmup": false,
+          "peak_bytes": 12084559360,
+          "extra_bytes": 956612096,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5649382860865444,
+          "warmup": false,
+          "peak_bytes": 12084559360,
+          "extra_bytes": 956612096,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4499592350330204,
+          "warmup": false,
+          "peak_bytes": 12065684992,
+          "extra_bytes": 937737728,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.45037693507038057,
+          "warmup": false,
+          "peak_bytes": 12065684992,
+          "extra_bytes": 937737728,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5656255588401109,
+          "warmup": false,
+          "peak_bytes": 12084559360,
+          "extra_bytes": 956612096,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.5647914649453014,
+        "B": 0.4498063485370949
+      },
+      "errors": {
+        "max_abs": 0.05833333730697632,
+        "mae": 0.00028864340856671333,
+        "relative_l2": 0.0007506838883273304,
+        "differing_elements": 74354
+      },
+      "rgb_vs_reference": {
+        "rgb_shape": [
+          1,
+          3,
+          39,
+          320,
+          448
+        ],
+        "mae": 0.0001546706771478057,
+        "max_abs": 0.06185159087181091,
+        "psnr_db": 67.89837841975144,
+        "worst_frame_db": 63.25268183971677
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 39,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        42,
+        42
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 3.996941769029945,
+          "warmup": true,
+          "peak_bytes": 25829505536,
+          "extra_bytes": 14630724096,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.0318598391022533,
+          "warmup": true,
+          "peak_bytes": 24905214464,
+          "extra_bytes": 13704008192,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7626588749699295,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9966957811266184,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9984433699864894,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7685452760197222,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7689182481262833,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 1.0018525279592723,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 1.0028945251833647,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7719199450220913,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 1.0001479489728808,
+        "B": 0.7687317620730028
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 3,
+      "source": "noise",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 39,
+      "height": 256,
+      "width": 256,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        16,
+        16
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 1.3331863810308278,
+          "warmup": true,
+          "peak_bytes": 13243235328,
+          "extra_bytes": 2134789120,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.9876096909865737,
+          "warmup": true,
+          "peak_bytes": 12044520960,
+          "extra_bytes": 935779840,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.1292440090328455,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.13499535992741585,
+          "warmup": false,
+          "peak_bytes": 12064270336,
+          "extra_bytes": 955234304,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.1400446482002735,
+          "warmup": false,
+          "peak_bytes": 12064270336,
+          "extra_bytes": 955234304,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11227684817276895,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11261822888627648,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.14142024493776262,
+          "warmup": false,
+          "peak_bytes": 12064270336,
+          "extra_bytes": 955234304,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.1414082848932594,
+          "warmup": false,
+          "peak_bytes": 12064270336,
+          "extra_bytes": 955234304,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11282382998615503,
+          "warmup": false,
+          "peak_bytes": 12045395968,
+          "extra_bytes": 936359936,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.14072646654676646,
+        "B": 0.11272102943621576
+      },
+      "errors": {
+        "max_abs": 0.07318782806396484,
+        "mae": 0.0003461431188043207,
+        "relative_l2": 0.0009443503804504871,
+        "differing_elements": 36313
+      },
+      "rgb_vs_reference": {
+        "rgb_shape": [
+          1,
+          3,
+          39,
+          256,
+          256
+        ],
+        "mae": 0.0006566385272890329,
+        "max_abs": 0.21207815408706665,
+        "psnr_db": 58.5908499642921,
+        "worst_frame_db": 52.60075929893457
+      },
+      "gpu_index": 3,
+      "source": "noise",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 1,
+      "height": 256,
+      "width": 256,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        1,
+        16,
+        16
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 0.9986990010365844,
+          "warmup": true,
+          "peak_bytes": 11316532736,
+          "extra_bytes": 223028736,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.1982499531004578,
+          "warmup": true,
+          "peak_bytes": 11179122176,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.005011118017137051,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.0049459359142929316,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.004790894920006394,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.004790036007761955,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.004694085102528334,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.00481097586452961,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.004648435162380338,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.004751366097480059,
+          "warmup": false,
+          "peak_bytes": 11179146752,
+          "extra_bytes": 85593600,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.004800935392268002,
+        "B": 0.004770701052621007
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 3,
+      "source": "noise",
+      "cudnn": "9.15.0"
+    },
+    {
+      "frames": 243,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 9.873439820017666,
+          "warmup": true,
+          "peak_bytes": 26276573696,
+          "extra_bytes": 15183462912,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 5.7548069269396365,
+          "warmup": true,
+          "peak_bytes": 25362050560,
+          "extra_bytes": 14256747008,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.838731371099129,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.529158635996282,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.540912421187386,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.881062519969419,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.89171604719013,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.570170207880437,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.5741328408475965,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.910374728962779,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 4.886389283579774,
+        "B": 4.555541314533912
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 0,
+      "source": "generated",
+      "cudnn": "9.19.0"
+    },
+    {
+      "frames": 39,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        42,
+        42
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 5.225497660925612,
+          "warmup": true,
+          "peak_bytes": 25829505536,
+          "extra_bytes": 14630724096,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.0245158090256155,
+          "warmup": true,
+          "peak_bytes": 24905214464,
+          "extra_bytes": 13704008192,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7636079401709139,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9972290340811014,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9977025259286165,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7674418010283262,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.767761753173545,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9981026868335903,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.9993828770238906,
+          "warmup": false,
+          "peak_bytes": 17757879296,
+          "extra_bytes": 6554640896,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.7696564430370927,
+          "warmup": false,
+          "peak_bytes": 17627823104,
+          "extra_bytes": 6424584704,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.9979026063811034,
+        "B": 0.7676017771009356
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 1,
+      "source": "generated",
+      "cudnn": "9.19.0"
+    },
+    {
+      "frames": 124,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        37,
+        42,
+        42
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 3.6141968090087175,
+          "warmup": true,
+          "peak_bytes": 18348288512,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.9265676990617067,
+          "warmup": true,
+          "peak_bytes": 18350360064,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.406687598209828,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.6887875529937446,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.6939256510231644,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.415871086064726,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.3913227340672165,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.655590913956985,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 2.6539940051734447,
+          "warmup": false,
+          "peak_bytes": 18360820224,
+          "extra_bytes": 6919199232,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 2.3755458588711917,
+          "warmup": false,
+          "peak_bytes": 18356625920,
+          "extra_bytes": 6915004928,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 2.6721892334753647,
+        "B": 2.3990051661385223
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 1,
+      "source": "generated",
+      "cudnn": "9.19.0"
+    },
+    {
+      "frames": 22,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        7,
+        42,
+        42
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 4.925360639113933,
+          "warmup": true,
+          "peak_bytes": 25737382400,
+          "extra_bytes": 14584662528,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 1.767537749139592,
+          "warmup": true,
+          "peak_bytes": 24811852288,
+          "extra_bytes": 13657946624,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.6557389970403165,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.43990742904134095,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4404293829575181,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.6603484919760376,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.6611067659687251,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4408258830662817,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4411604159977287,
+          "warmup": false,
+          "peak_bytes": 17403912704,
+          "extra_bytes": 6248466944,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.6620253210421652,
+          "warmup": false,
+          "peak_bytes": 17533968896,
+          "extra_bytes": 6378523136,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.6607276289723814,
+        "B": 0.4406276330118999
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.19.0"
+    },
+    {
+      "frames": 39,
+      "height": 512,
+      "width": 512,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        32,
+        32
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 2.0216746649239212,
+          "warmup": true,
+          "peak_bytes": 19655494144,
+          "extra_bytes": 8501041664,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 1.2749572559259832,
+          "warmup": true,
+          "peak_bytes": 14889681408,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5708838480059057,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.456792030017823,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.4568907611537725,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5758007150143385,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5760107559617609,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.45809233700856566,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.45825723884627223,
+          "warmup": false,
+          "peak_bytes": 14890861056,
+          "extra_bytes": 3733983744,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.5776015538722277,
+          "warmup": false,
+          "peak_bytes": 14966358528,
+          "extra_bytes": 3809481216,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.5759057354880497,
+        "B": 0.45749154908116907
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.19.0"
+    },
+    {
+      "frames": 39,
+      "height": 256,
+      "width": 256,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        12,
+        16,
+        16
+      ],
+      "order": "ABABBAABBA",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 1.2116436129435897,
+          "warmup": true,
+          "peak_bytes": 13243235328,
+          "extra_bytes": 2134789120,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.5988958291709423,
+          "warmup": true,
+          "peak_bytes": 12044520960,
+          "extra_bytes": 935779840,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.13356525194831192,
+          "warmup": false,
+          "peak_bytes": 12063690240,
+          "extra_bytes": 954654208,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11048316699452698,
+          "warmup": false,
+          "peak_bytes": 12044815872,
+          "extra_bytes": 935779840,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11130819283425808,
+          "warmup": false,
+          "peak_bytes": 12044815872,
+          "extra_bytes": 935779840,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.14054617006331682,
+          "warmup": false,
+          "peak_bytes": 12063690240,
+          "extra_bytes": 954654208,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.1407123301178217,
+          "warmup": false,
+          "peak_bytes": 12063690240,
+          "extra_bytes": 954654208,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11173818400129676,
+          "warmup": false,
+          "peak_bytes": 12044815872,
+          "extra_bytes": 935779840,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 0.11194485588930547,
+          "warmup": false,
+          "peak_bytes": 12044815872,
+          "extra_bytes": 935779840,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 0.14074237109161913,
+          "warmup": false,
+          "peak_bytes": 12063690240,
+          "extra_bytes": 954654208,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 0.14062925009056926,
+        "B": 0.11152318841777742
+      },
+      "errors": {
+        "max_abs": 0.04511529207229614,
+        "mae": 0.0003104458446614444,
+        "relative_l2": 0.0006955808494240046,
+        "differing_elements": 36441
+      },
+      "rgb_vs_reference": {
+        "rgb_shape": [
+          1,
+          3,
+          39,
+          256,
+          256
+        ],
+        "mae": 8.704306674189866e-05,
+        "max_abs": 0.0181562602519989,
+        "psnr_db": 75.42048318799179,
+        "worst_frame_db": 73.20555250555745
+      },
+      "gpu_index": 2,
+      "source": "generated",
+      "cudnn": "9.19.0"
+    },
+    {
+      "frames": 243,
+      "height": 672,
+      "width": 672,
+      "tile": 672,
+      "shape": [
+        1,
+        24,
+        72,
+        42,
+        42
+      ],
+      "order": "ABBAABBAAB",
+      "measurements": [
+        {
+          "profile": "A",
+          "seconds": 10.037335206987336,
+          "warmup": true,
+          "peak_bytes": 26276573696,
+          "extra_bytes": 15183462912,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 5.859348271973431,
+          "warmup": true,
+          "peak_bytes": 25362050560,
+          "extra_bytes": 14256747008,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.617615916067734,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.9693605590146035,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.977699163137004,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.659734533866867,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.67204946000129,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 5.010966113070026,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "A",
+          "seconds": 4.981780414935201,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        },
+        {
+          "profile": "B",
+          "seconds": 4.6482163509353995,
+          "warmup": false,
+          "peak_bytes": 18363320832,
+          "extra_bytes": 7245824512,
+          "stable": true
+        }
+      ],
+      "medians": {
+        "A": 4.979739789036103,
+        "B": 4.6539754424011335
+      },
+      "errors": {
+        "max_abs": 0.0,
+        "mae": 0.0,
+        "relative_l2": 0.0,
+        "differing_elements": 0
+      },
+      "gpu_index": 3,
+      "source": "generated",
+      "cudnn": "9.19.0"
+    }
+  ]
+}

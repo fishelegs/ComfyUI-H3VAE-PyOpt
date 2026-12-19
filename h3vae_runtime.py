@@ -337,10 +337,20 @@ class H3VAEPyOptRuntime(torch.nn.Module):
                  fast_linear: bool = False, int8_decode: bool = False,
                  int8_encode: bool = False, decode_fusions: bool = False,
                  compact_decode: bool = False, fast_load: bool = False,
-                 cutlass_ffn: bool = False, cutlass_int8: bool = False):
+                 cutlass_ffn: bool = False, cutlass_int8: bool = False,
+                 fast_fp16_encode: bool = False):
         super().__init__()
         int8_decode = bool(int8_decode)
         int8_encode = bool(int8_encode)
+        self.fast_fp16_encode = bool(fast_fp16_encode)
+        if self.fast_fp16_encode:
+            if int8_encode or dtype != torch.float16 or not compile_encoder:
+                raise ValueError("fast_fp16_encode requires compiled FP16 encoding with int8_encode off")
+            if (torch.device(device).type != "cuda" or torch.version.hip is not None
+                    or not torch.cuda.is_available() or not torch.backends.cudnn.enabled
+                    or not torch.backends.cudnn.is_available()
+                    or torch.cuda.get_device_capability(device) != (12, 0)):
+                raise RuntimeError("fast_fp16_encode requires NVIDIA SM120 with cuDNN")
         if fast_load and (torch.device(device).type != "cuda"
                           or not str(weights_path).endswith(".safetensors")):
             raise ValueError("fast_load requires CUDA and a safetensors checkpoint")
@@ -466,6 +476,9 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         replace_selected(enc, ["down.0.downsample.conv"])
         prefix = next_fused_prefix(enc, "extend_bias_pack")
         suffix = fused_suffix(enc, quant, all_stages=True)
+        if self.fast_fp16_encode:
+            from encoder_fp16 import FastFP16Prefix
+            prefix = FastFP16Prefix(prefix, core)
         int8_encoder_metadata = None
         if int8_encode:
             from opt.encoder_int8_integration import install_int8_encoder_prefix
@@ -516,11 +529,11 @@ class H3VAEPyOptRuntime(torch.nn.Module):
         logger.info(
             "[H3VAE-PyOpt] runtime ready: decoder_tile=%d encoder_tile=%s "
             "tile_batch=%d compile_dec=%s compile_enc=%s staged_batch=%d "
-            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s cutlass_int8=%s sdpa=%s",
+            "fast_linear=%s int8_decode=%s int8_encode=%s decode_fusions=%s cutlass_ffn=%s cutlass_int8=%s fast_fp16_encode=%s sdpa=%s",
             core.decoder_tile_size, self.encoder_tile_size or "auto", tile_batch, compile_decoder,
             compile_encoder, self.encoder_staged_batch,
             self.fast_linear, self.int8_decode, self.int8_encode, self.decode_fusions, self.cutlass_ffn,
-            self.cutlass_int8,
+            self.cutlass_int8, self.fast_fp16_encode,
             os.environ.get("MINIMAX_H3_TORCH_SDPA_BACKEND", "auto"))
 
     # ------------------------------------------------------------------
@@ -699,7 +712,8 @@ class H3VAEPyOptRuntime(torch.nn.Module):
             normed, self.prefix, self.suffix,
             clip_length=self.core.clip_length,
             token_drop=self.core.token_drop,
-            batch_size=self.encoder_staged_batch, cut=2)
+            batch_size=self.encoder_staged_batch, cut=2,
+            short_tail=getattr(self, "fast_fp16_encode", False))
 
     @staticmethod
     def _split_encoder_tiles(length, tile_size, overlap_min, ratio):
